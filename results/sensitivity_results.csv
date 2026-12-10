@@ -4,7 +4,7 @@ Tabu_Search,tabu_tenure,10,12064.58,12064.58
 Tabu_Search,tabu_tenure,15,12064.58,12064.58
 Tabu_Search,tabu_tenure,25,12064.58,12064.58
 Tabu_Search,tabu_tenure,40,12064.58,12064.58
-GA_Split,mutation_rate,0.05,12328.23,12314.2
-GA_Split,mutation_rate,0.15,12331.41,12330.06
+GA_Split,mutation_rate,0.05,12327.9,12314.2
+GA_Split,mutation_rate,0.15,12324.39,12312.51
 GA_Split,mutation_rate,0.25,12331.74,12331.74
 GA_Split,mutation_rate,0.4,12329.94,12322.73
