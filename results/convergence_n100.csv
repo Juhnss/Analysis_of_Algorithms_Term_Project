@@ -1,0 +1,12 @@
+algorithm,time_s,cost
+GA_Split,0.0251,17644.8145
+GA_Memetic,0.0253,17644.8145
+GA_Memetic,0.7151,17574.9334
+Tabu_Search,0.0053,17644.8145
+Tabu_Search,0.0125,17610.6816
+Tabu_Search,0.0195,17586.9024
+Tabu_Search,0.0265,17570.532
+Tabu_Search,0.0334,17558.5629
+Tabu_Search,0.0408,17548.6276
+Tabu_Search,0.0508,17543.7799
+Tabu_Search,0.0607,17543.2833

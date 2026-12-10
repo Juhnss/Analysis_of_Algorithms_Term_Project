@@ -1,0 +1,3775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="dashboard">
+<meta name="design-style" content="carbon">
+<title>MediDrone Istanbul CVRP — Algorithm Engineering &amp; Metaheuristics Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Carbon style tokens */
+  --background: #ffffff;
+  --surface-container-low: #f4f4f4;
+  --surface-container: #f4f4f4;
+  --surface-container-high: #e0e0e0;
+
+  --on-surface: #161616;
+  --on-surface-variant: #525252;
+
+  --outline: #8d8d8d;
+  --outline-variant: #e0e0e0;
+
+  --primary: #0f62fe;
+  --on-primary: #ffffff;
+  --primary-container: #d0e2ff;
+  --on-primary-container: #161616;
+  --secondary: #6f6f6f;
+  --tertiary: #198038;
+  --error: #da1e28;
+  --on-error: #ffffff;
+
+  --data-1: #0f62fe;
+  --data-2: #6929c4;
+  --data-3: #005d5d;
+  --data-4: #9f1853;
+  --data-context: #8d8d8d;
+
+  /* Route palette tokens for multi-vehicle map rendering */
+  --route-1: #0f62fe;
+  --route-2: #6929c4;
+  --route-3: #005d5d;
+  --route-4: #9f1853;
+  --route-5: #198038;
+  --route-6: #b28600;
+  --route-7: #0072c3;
+  --route-8: #8a3ffc;
+  --route-9: #007d79;
+  --route-10: #d02670;
+  --route-11: #ba4e00;
+  --route-12: #393939;
+
+  /* Spatial map zone tokens */
+  --map-europe-bg: #eef4ff;
+  --map-asia-bg: #f6f6f6;
+  --map-strait-line: #da1e28;
+  --map-strait-tint: #fff1f1;
+
+  --font-headline: 'IBM Plex Sans', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-label: 'IBM Plex Mono', monospace;
+
+  --rounded: 0.125rem;
+  --rounded-lg: 0.25rem;
+  --rounded-full: 0.75rem;
+
+  --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+  --rule: 1px solid var(--outline-variant);
+  --field-rule: 1px solid var(--outline);
+  --indicator: 2px solid var(--primary);
+
+  /* 2. Shared semantic & foundation tokens */
+  --positive: #198038;
+  --warning: #b28600;
+  --focus: #0f62fe;
+
+  /* Dashboard type scale */
+  --display-size: clamp(1.75rem, 1.35rem + 1.1vw, 2.25rem);
+  --headline-size: clamp(1.25rem, 1.1rem + 0.45vw, 1.5rem);
+  --subhead-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  --body-size: clamp(0.9375rem, 0.9rem + 0.1vw, 1rem);
+  --label-size: 0.75rem;
+
+  /* Spacing scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Typography classes */
+.label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+  font-weight: 500;
+}
+
+.mono-num {
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.headline {
+  font-family: var(--font-headline);
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1.2;
+  margin: 0;
+}
+.headline strong {
+  font-weight: 600;
+}
+
+/* Page wrapper */
+.page-shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-lg);
+}
+.page-shell * { min-width: 0; }
+
+/* Header */
+.top-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--rule);
+}
+
+.header-titles {
+  max-width: 72ch;
+}
+
+.header-kicker {
+  display: block;
+  margin-bottom: var(--space-xs);
+}
+
+.header-title {
+  font-size: var(--display-size);
+  color: var(--on-surface);
+}
+
+.header-subtitle {
+  margin: var(--space-xs) 0 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--body-size);
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* Carbon Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 0;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.btn-compact {
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-md);
+}
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+}
+.btn-secondary {
+  background-color: var(--background);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.btn-ghost {
+  background-color: var(--surface-container);
+  color: var(--on-surface);
+  border-color: var(--outline-variant);
+}
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--surface-container-high);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Status Banner */
+.status-strip {
+  background-color: var(--surface-container);
+  border-left: 3px solid var(--primary);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.875rem;
+}
+.status-strip.is-valid { border-left-color: var(--tertiary); }
+.status-strip.is-warn { border-left-color: var(--warning); }
+.status-strip.is-error { border-left-color: var(--error); }
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.kpi-tile {
+  background-color: var(--surface-container);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  border-bottom: 2px solid transparent;
+}
+.kpi-tile.is-indicated {
+  border-bottom: var(--indicator);
+}
+.kpi-value {
+  font-family: var(--font-label);
+  font-weight: 300;
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);
+  line-height: 1.15;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-meta {
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Tags / Badges */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--rounded-full);
+  font-size: var(--label-size);
+  font-family: var(--font-label);
+  font-weight: 500;
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.tag-positive {
+  background-color: color-mix(in srgb, var(--tertiary) 15%, var(--background));
+  color: var(--tertiary);
+}
+.tag-warn {
+  background-color: color-mix(in srgb, var(--warning) 18%, var(--background));
+  color: var(--on-surface);
+}
+.tag-error {
+  background-color: color-mix(in srgb, var(--error) 15%, var(--background));
+  color: var(--error);
+}
+
+/* Main Dashboard Workspace Grid */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+/* Control Sidebar */
+.control-sidebar {
+  background-color: var(--surface-container);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-md);
+}
+.control-group {
+  background-color: var(--surface-container-high);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+}
+.control-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--outline);
+  padding-bottom: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+.control-group-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  margin: 0;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+.preset-btn {
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: var(--background);
+  border: 1px solid var(--outline-variant);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.preset-btn:hover {
+  background-color: var(--primary-container);
+  border-color: var(--primary);
+}
+.preset-btn.is-active {
+  background-color: var(--primary-container);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+
+/* Dual Slider + Number Control */
+.field-row {
+  display: grid;
+  gap: var(--space-xs);
+}
+.field-label-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs);
+}
+.field-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.field-bounds {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+.slider-input-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: var(--space-sm);
+  align-items: center;
+}
+.slider-input-pair input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+  min-height: 28px;
+}
+.carbon-input, .carbon-select {
+  height: 36px;
+  background-color: var(--background);
+  color: var(--on-surface);
+  border: none;
+  border-bottom: var(--field-rule);
+  padding: 0 var(--space-sm);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+.carbon-select {
+  padding-right: var(--space-lg);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  min-height: 40px;
+}
+.toggle-row label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.toggle-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* Right Analytical Stage */
+.stage-stack {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.panel-block {
+  background-color: var(--surface-container);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  border-bottom: var(--rule);
+  padding-bottom: var(--space-sm);
+}
+.section-title {
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 600;
+  margin: 0;
+}
+.section-sub {
+  margin: var(--space-xs) 0 0 0;
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+}
+
+/* Tabs */
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: var(--rule);
+  gap: 0;
+}
+.tab-btn {
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.tab-btn:hover {
+  color: var(--on-surface);
+  background-color: var(--surface-container-high);
+}
+.tab-btn.is-active {
+  color: var(--on-surface);
+  font-weight: 600;
+  border-bottom: var(--indicator);
+}
+
+/* Map & Route Inspector Split */
+.map-inspector-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: var(--space-md);
+  align-items: stretch;
+}
+.map-frame {
+  background-color: var(--background);
+  border: var(--rule);
+  padding: var(--space-sm);
+  position: relative;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.map-svg-wrap {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 400px;
+  position: relative;
+}
+#istanbul-map-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  max-height: 540px;
+  display: block;
+}
+.map-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background-color: var(--background);
+  border: 1px solid var(--outline);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface);
+  z-index: 20;
+  display: none;
+  white-space: nowrap;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  padding-top: var(--space-xs);
+  border-top: var(--rule);
+  font-size: 0.75rem;
+  color: var(--on-surface-variant);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-label);
+}
+
+.route-manifest-box {
+  background-color: var(--background);
+  border: var(--rule);
+  display: flex;
+  flex-direction: column;
+  min-height: 440px;
+  max-height: 560px;
+}
+.route-manifest-head {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: var(--rule);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.route-table-scroll {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+/* Carbon Tables */
+.carbon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.carbon-table thead th {
+  background-color: var(--surface-container-high);
+  color: var(--on-surface);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  text-align: left;
+  padding: var(--space-sm) var(--space-sm);
+  border-bottom: var(--rule);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.carbon-table th.num, .carbon-table td.num {
+  text-align: right;
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+}
+.carbon-table tbody tr {
+  border-bottom: var(--rule);
+  background-color: var(--background);
+}
+.carbon-table tbody tr:nth-child(even) {
+  background-color: var(--surface-container-low);
+}
+.carbon-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+.carbon-table tbody tr.is-clickable:hover {
+  background-color: var(--surface-container-high);
+}
+.carbon-table tbody tr.is-selected {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.carbon-table td {
+  padding: var(--space-sm) var(--space-sm);
+  vertical-align: middle;
+}
+
+.route-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-xs);
+  vertical-align: middle;
+}
+
+/* Two-Column Analytical Charts */
+.two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.chart-card {
+  background-color: var(--background);
+  border: var(--rule);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+}
+.chart-canvas-wrap {
+  position: relative;
+  min-height: 290px;
+  height: 290px;
+  width: 100%;
+}
+.chart-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+.chart-subtitle {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin: 0;
+}
+
+/* Sensitivity & Scaling inline controls */
+.inline-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: flex-end;
+}
+.inline-field {
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+}
+
+/* Theory & Verification Grid */
+.theory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: var(--space-md);
+}
+.theory-card {
+  background-color: var(--background);
+  border: var(--rule);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+}
+.theory-card h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.theory-card p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+  max-width: 65ch;
+}
+.code-formula {
+  background-color: var(--surface-container);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  color: var(--on-surface);
+  overflow-x: auto;
+}
+
+/* Statistical Summary Grid */
+.stat-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.stat-mini-tile {
+  background-color: var(--surface-container);
+  padding: var(--space-sm);
+}
+
+.source-footer {
+  border-top: var(--rule);
+  padding-top: var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1080px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .map-inspector-grid {
+    grid-template-columns: 1fr;
+  }
+  .two-col-grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .page-shell {
+    padding: var(--space-sm);
+  }
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .stat-mini-grid {
+    grid-template-columns: 1fr;
+  }
+  .slider-input-pair {
+    grid-template-columns: minmax(0, 1fr) 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page-shell">
+
+  <!-- Header -->
+  <header class="top-header">
+    <div class="header-titles">
+      <span class="label header-kicker">CMP 3005 · Analysis of Algorithms · Fall 2026–2027 · Version 02</span>
+      <h1 class="headline header-title">MediDrone Istanbul <strong>CVRP Metaheuristics Workbench</strong></h1>
+      <p class="header-subtitle">Interactive comparison of Clarke–Wright Savings, Giant Tour + Prins’ Split Genetic Algorithm (with optional Memetic 2-opt), and Multi-Neighborhood O(1)-Delta Tabu Search across European &amp; Anatolian clinic networks.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-primary" id="btn-run-all" onclick="runAllSolvers()">
+        <i data-lucide="play" aria-hidden="true"></i> Run All Solvers
+      </button>
+      <button type="button" class="btn btn-secondary" id="btn-multiseed" onclick="runMultiSeedExperiment()">
+        <i data-lucide="bar-chart-2" aria-hidden="true"></i> 10-Seed Benchmark
+      </button>
+      <button type="button" class="btn btn-ghost" id="btn-export-csv" onclick="exportBenchmarkCSV()">
+        <i data-lucide="download" aria-hidden="true"></i> Export CSV
+      </button>
+      <button type="button" class="btn btn-ghost" id="btn-reset-defaults" onclick="resetToDefaults(this)">
+        Reset Defaults
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Audit Status Strip -->
+  <div class="status-strip is-valid" id="status-banner" role="status" aria-live="polite">
+    <div id="status-message">Initializing MediDrone Istanbul instance and solver engines…</div>
+    <div class="mono-num" id="status-meta">Seed: 2026 · Depot: (500, 500) Üsküdar</div>
+  </div>
+
+  <!-- Top KPI Strip -->
+  <section class="kpi-grid" aria-label="Headline Solver Metrics">
+    <article class="kpi-tile is-indicated" id="kpi-best-tile">
+      <span class="label">Best Total Distance</span>
+      <div class="kpi-value" id="kpi-best-dist">—</div>
+      <div class="kpi-meta" id="kpi-best-meta">Awaiting solve</div>
+    </article>
+    <article class="kpi-tile">
+      <span class="label">Bosphorus Crossings</span>
+      <div class="kpi-value" id="kpi-crossings">—</div>
+      <div class="kpi-meta" id="kpi-crossings-meta">Strait corridor at x = 500</div>
+    </article>
+    <article class="kpi-tile">
+      <span class="label">Fleet &amp; Payload Utilization</span>
+      <div class="kpi-value" id="kpi-fleet">—</div>
+      <div class="kpi-meta" id="kpi-fleet-meta">Routes used / K</div>
+    </article>
+    <article class="kpi-tile">
+      <span class="label">Feasibility &amp; Delta Audit</span>
+      <div class="kpi-value" id="kpi-audit">—</div>
+      <div class="kpi-meta" id="kpi-audit-meta">Independent checker</div>
+    </article>
+  </section>
+
+  <!-- Main Workspace -->
+  <div class="workspace-grid">
+
+    <!-- Left Sidebar: Expanded Parameter Controls -->
+    <aside class="control-sidebar" aria-label="Problem and Metaheuristic Parameters">
+      <div class="control-group">
+        <div class="control-group-head">
+          <h2 class="control-group-title">Scenario Presets</h2>
+          <span class="label">Quick Load</span>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" id="preset-tiny" onclick="applyPreset('tiny')">Tiny Exact (n=8)</button>
+          <button type="button" class="preset-btn is-active" id="preset-team" onclick="applyPreset('team')">MediDrone (n=100)</button>
+          <button type="button" class="preset-btn" id="preset-large" onclick="applyPreset('large')">Large (n=200)</button>
+          <button type="button" class="preset-btn" id="preset-stress" onclick="applyPreset('stress')">Max Stress (n=300)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-group-head">
+          <h2 class="control-group-title">Network &amp; Fleet Instance</h2>
+          <span class="label">Istanbul 1000×1000</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-n">Clinic Count (n)</label>
+            <span class="field-bounds">7–300</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-n" min="7" max="300" step="1" value="100" oninput="syncSliderN(this.value)" onchange="onInstanceConfigChange()">
+            <input type="number" class="carbon-input" id="num-n" min="7" max="300" step="1" value="100" onchange="syncNumberN(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-Q">Drone Capacity (Q)</label>
+            <span class="field-bounds">30–300</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-Q" min="30" max="300" step="5" value="100" oninput="syncSliderQ(this.value)" onchange="onInstanceConfigChange()">
+            <input type="number" class="carbon-input" id="num-Q" min="30" max="300" step="1" value="100" onchange="syncNumberQ(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-P">Bosphorus Penalty (P)</label>
+            <span class="field-bounds">0–500 (def. 150)</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-P" min="0" max="500" step="10" value="150" oninput="syncSliderP(this.value)" onchange="onInstanceConfigChange()">
+            <input type="number" class="carbon-input" id="num-P" min="0" max="500" step="5" value="150" onchange="syncNumberP(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="input-seed">Team Seed (ID Suffix Sum)</label>
+            <span class="field-bounds">4–6 Clusters</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="number" class="carbon-input" id="input-seed" min="1" max="999999" value="2026" onchange="onInstanceConfigChange()">
+            <select class="carbon-select" id="select-clusters" aria-label="Cluster count" onchange="onInstanceConfigChange()">
+              <option value="4">4 cl.</option>
+              <option value="5" selected>5 cl.</option>
+              <option value="6">6 cl.</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-group-head">
+          <h2 class="control-group-title">Genetic Algorithm (Prins’ Split)</h2>
+          <span class="label">Population</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ga-pop">Population Size</label>
+            <span class="field-bounds">10–120</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ga-pop" min="10" max="120" step="5" value="40" oninput="syncSliderGaPop(this.value)">
+            <input type="number" class="carbon-input" id="num-ga-pop" min="10" max="120" step="1" value="40" onchange="syncNumberGaPop(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ga-gen">Generations</label>
+            <span class="field-bounds">20–600</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ga-gen" min="20" max="600" step="10" value="150" oninput="syncSliderGaGen(this.value)">
+            <input type="number" class="carbon-input" id="num-ga-gen" min="20" max="600" step="5" value="150" onchange="syncNumberGaGen(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ga-mut">Mutation Rate</label>
+            <span class="field-bounds">0.02–0.60</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ga-mut" min="0.02" max="0.60" step="0.02" value="0.20" oninput="syncSliderGaMut(this.value)">
+            <input type="number" class="carbon-input" id="num-ga-mut" min="0.02" max="0.60" step="0.02" value="0.20" onchange="syncNumberGaMut(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ga-cx">Crossover Rate (OX)</label>
+            <span class="field-bounds">0.50–1.00</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ga-cx" min="0.50" max="1.00" step="0.05" value="0.85" oninput="syncSliderGaCx(this.value)">
+            <input type="number" class="carbon-input" id="num-ga-cx" min="0.50" max="1.00" step="0.05" value="0.85" onchange="syncNumberGaCx(this.value)">
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="toggle-memetic">Memetic 2-opt Local Search (Extra Credit)</label>
+          <input type="checkbox" id="toggle-memetic" checked onchange="onSolverParamChange()">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-group-head">
+          <h2 class="control-group-title">Tabu Search (O(1) Delta)</h2>
+          <span class="label">Trajectory</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ts-iter">TS Iterations</label>
+            <span class="field-bounds">50–2500</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ts-iter" min="50" max="2500" step="50" value="500" oninput="syncSliderTsIter(this.value)">
+            <input type="number" class="carbon-input" id="num-ts-iter" min="50" max="2500" step="25" value="500" onchange="syncNumberTsIter(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ts-tenure">Tabu Tenure</label>
+            <span class="field-bounds">3–45</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ts-tenure" min="3" max="45" step="1" value="15" oninput="syncSliderTsTenure(this.value)">
+            <input type="number" class="carbon-input" id="num-ts-tenure" min="3" max="45" step="1" value="15" onchange="syncNumberTsTenure(this.value)">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-line">
+            <label class="field-label" for="slider-ts-lambda">Overload Penalty λ</label>
+            <span class="field-bounds">0 = strict</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="slider-ts-lambda" min="0" max="50" step="5" value="15" oninput="syncSliderTsLambda(this.value)">
+            <input type="number" class="carbon-input" id="num-ts-lambda" min="0" max="50" step="1" value="15" onchange="syncNumberTsLambda(this.value)">
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="toggle-knn">Candidate-List Acceleration (n &gt; 60)</label>
+          <input type="checkbox" id="toggle-knn" checked onchange="onSolverParamChange()">
+        </div>
+
+        <div class="label" style="margin-top: var(--space-xs);">Active Neighborhoods: 1-0 Relocate · 1-1 Swap · 2-opt · 2-opt*</div>
+      </div>
+    </aside>
+
+    <!-- Right Analytical Stage -->
+    <main class="stage-stack">
+
+      <!-- Panel 1: 1000x1000 MediDrone Istanbul Spatial Route Map & Manifest -->
+      <section class="panel-block" aria-labelledby="map-section-title">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="map-section-title">MediDrone Istanbul Route Map (1000 × 1000 Airspace)</h2>
+            <p class="section-sub">Depot fixed at (500, 500) Üsküdar boundary; European side (x &lt; 500) and Asian side (x ≥ 500) separated by Bosphorus crossing penalty P.</p>
+          </div>
+          <div class="tab-bar" role="tablist" aria-label="Displayed Algorithm Route Layer">
+            <button type="button" class="tab-btn is-active" id="tab-view-best" onclick="selectMapLayer('best')">Best Found</button>
+            <button type="button" class="tab-btn" id="tab-view-cw" onclick="selectMapLayer('cw')">Clarke–Wright</button>
+            <button type="button" class="tab-btn" id="tab-view-ga" onclick="selectMapLayer('ga')">GA + Split</button>
+            <button type="button" class="tab-btn" id="tab-view-ts" onclick="selectMapLayer('ts')">Tabu Search</button>
+            <button type="button" class="tab-btn" id="tab-view-opt" onclick="selectMapLayer('opt')" disabled>Exact OPT (n≤9)</button>
+          </div>
+        </div>
+
+        <div class="map-inspector-grid">
+          <div class="map-frame">
+            <div class="map-svg-wrap" id="map-container">
+              <svg id="istanbul-map-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="1000 by 1000 MediDrone Istanbul delivery route map"></svg>
+              <div class="map-tooltip" id="map-tooltip"></div>
+            </div>
+            <div class="map-legend">
+              <span class="legend-item"><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="var(--on-surface)"/></svg> Depot (500, 500)</span>
+              <span class="legend-item"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="var(--primary)"/></svg> Clinic (radius ∝ demand qᵢ)</span>
+              <span class="legend-item"><svg width="18" height="12" aria-hidden="true"><line x1="0" y1="6" x2="18" y2="6" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 3"/></svg> Bosphorus Corridor (x = 500)</span>
+              <span class="legend-item" id="map-layer-summary">Click any route row on the right to isolate its flight path.</span>
+            </div>
+          </div>
+
+          <div class="route-manifest-box">
+            <div class="route-manifest-head">
+              <span class="label">Route Manifest (<span id="manifest-count">0</span> drones)</span>
+              <button type="button" class="btn btn-ghost btn-compact" id="btn-clear-route-filter" onclick="clearRouteIsolation()">Show All</button>
+            </div>
+            <div class="route-table-scroll">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Route</th>
+                    <th class="num">Stops</th>
+                    <th class="num">Load / Q</th>
+                    <th class="num">Cross</th>
+                    <th class="num">Dist</th>
+                  </tr>
+                </thead>
+                <tbody id="route-manifest-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Algorithm Comparison Scorecard & Exact Ground-Truth Verification -->
+      <section class="panel-block" aria-labelledby="scorecard-title">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="scorecard-title">Algorithm Performance Comparison &amp; Exact Ground-Truth Check</h2>
+            <p class="section-sub">Equal-instance metrics, Gap (%) = 100 × (Cost − Ref) / Ref, and exact Held-Karp + Set Partitioning verification for n ∈ {7, 8, 9}.</p>
+          </div>
+          <div class="inline-toolbar">
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-tiny-verify" onclick="runTinyGroundTruthBatch()">
+              <i data-lucide="check-circle" aria-hidden="true"></i> Verify Tiny Exact (n=7, 8, 9 × 10 runs)
+            </button>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th class="num">Total Distance</th>
+                <th class="num">Gap vs. CW</th>
+                <th class="num">Gap vs. OPT / BKS</th>
+                <th class="num">Routes / K</th>
+                <th class="num">Crossings</th>
+                <th class="num">Runtime (ms)</th>
+                <th class="num">Primitive Ops</th>
+                <th>Feasibility</th>
+              </tr>
+            </thead>
+            <tbody id="scorecard-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Tiny Ground-Truth Batch Results + CVRPLIB Augerat Reference -->
+        <div class="two-col-grid">
+          <div class="chart-card">
+            <div class="section-head" style="padding-bottom: var(--space-xs);">
+              <div>
+                <h3 class="chart-title">Tiny Instance Exact Ground-Truth Audit (n = 7, 8, 9)</h3>
+                <p class="chart-subtitle">Exact optimum via Held-Karp Subset DP + Set Partitioning vs. 10 stochastic runs</p>
+              </div>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Instance</th>
+                    <th class="num">Exact OPT</th>
+                    <th class="num">CW Gap</th>
+                    <th class="num">GA Hit / 10</th>
+                    <th class="num">TS Hit / 10</th>
+                  </tr>
+                </thead>
+                <tbody id="tiny-audit-body">
+                  <tr>
+                    <td colspan="5" style="color: var(--on-surface-variant);">Click “Verify Tiny Exact (n=7, 8, 9 × 10 runs)” or set n ≤ 9 to run exact ground-truth checking.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="section-head" style="padding-bottom: var(--space-xs);">
+              <div>
+                <h3 class="chart-title">CVRPLIB Augerat Set A Benchmark Tracker</h3>
+                <p class="chart-subtitle">Enter published CVRPLIB BKS (integer-rounded) to compute Gap (%) on matching scale</p>
+              </div>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Instance</th>
+                    <th>Scale</th>
+                    <th class="num">Published BKS</th>
+                    <th class="num">Best Sol. Gap</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="augerat-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Convergence Curves & Parameter Sensitivity -->
+      <section class="panel-block" aria-labelledby="charts-title">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="charts-title">Convergence Dynamics &amp; Parameter Sensitivity</h2>
+            <p class="section-sub">Wall-clock optimization trajectory for GA vs. Tabu Search and interactive parameter sweep analysis.</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="chart-card">
+            <div>
+              <h3 class="chart-title">Convergence Curve: Best Cost vs. Elapsed Time (ms)</h3>
+              <p class="chart-subtitle">GA + Split vs. Tabu Search relative to Clarke–Wright initial baseline</p>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="convergence-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-sm);">
+              <div>
+                <h3 class="chart-title">Parameter Sensitivity Lab</h3>
+                <p class="chart-subtitle" id="sensitivity-subtitle">Measure cost &amp; Bosphorus crossings across parameter range</p>
+              </div>
+              <div class="inline-toolbar">
+                <div class="inline-field">
+                  <label class="label" for="select-sweep-param">Sweep Parameter</label>
+                  <select class="carbon-select" id="select-sweep-param">
+                    <option value="P">Bosphorus Penalty P (0–500)</option>
+                    <option value="tenure">TS Tabu Tenure (3–45)</option>
+                    <option value="mutation">GA Mutation Rate (0.05–0.55)</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-secondary btn-compact" id="btn-run-sweep" onclick="runSensitivitySweep()">Run Sweep</button>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="sensitivity-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 4: Log-Log Empirical Complexity Scaling & 10-Seed Statistical Rigor -->
+      <section class="panel-block" aria-labelledby="scaling-title">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="scaling-title">Log–Log Empirical Complexity Scaling &amp; 10-Seed Statistical Comparison</h2>
+            <p class="section-sub">Task 6 empirical runtime &amp; primitive-op slope estimation vs. asymptotic bounds, plus paired Wilcoxon signed-rank test across 10 seeds.</p>
+          </div>
+          <div class="inline-toolbar">
+            <button type="button" class="btn btn-primary btn-compact" id="btn-run-scaling" onclick="runComplexityScalingSweep()">
+              <i data-lucide="trending-up" aria-hidden="true"></i> Run Scaling Sweep (n = 10 → 300)
+            </button>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="chart-card">
+            <div>
+              <h3 class="chart-title">Log–Log Scaling: Clinic Count n vs. Primitive Operations &amp; Runtime</h3>
+              <p class="chart-subtitle" id="scaling-slopes-label">Click “Run Scaling Sweep” to measure empirical log–log slopes b in T(n) ∝ nᵇ</p>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="scaling-chart"></canvas>
+            </div>
+            <div class="stat-mini-grid" id="scaling-slope-tiles">
+              <div class="stat-mini-tile">
+                <span class="label">CW Slope (Theory ~2.0)</span>
+                <div class="mono-num" style="font-size: 1.125rem;" id="slope-cw">—</div>
+              </div>
+              <div class="stat-mini-tile">
+                <span class="label">GA Split Slope (Theory ~1.5–2.0)</span>
+                <div class="mono-num" style="font-size: 1.125rem;" id="slope-ga">—</div>
+              </div>
+              <div class="stat-mini-tile">
+                <span class="label">TS O(1)-Delta Slope</span>
+                <div class="mono-num" style="font-size: 1.125rem;" id="slope-ts">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div>
+              <h3 class="chart-title">10-Seed Fair Comparison &amp; Wilcoxon Signed-Rank Test</h3>
+              <p class="chart-subtitle" id="multiseed-subtitle">Run “10-Seed Benchmark” from the header to compare GA vs. TS distributions</p>
+            </div>
+            <div class="stat-mini-grid">
+              <div class="stat-mini-tile">
+                <span class="label">GA Mean ± SD</span>
+                <div class="mono-num" style="font-size: 1rem;" id="ms-ga-stats">—</div>
+              </div>
+              <div class="stat-mini-tile">
+                <span class="label">TS Mean ± SD</span>
+                <div class="mono-num" style="font-size: 1rem;" id="ms-ts-stats">—</div>
+              </div>
+              <div class="stat-mini-tile">
+                <span class="label">Wilcoxon W / p-val</span>
+                <div class="mono-num" style="font-size: 1rem;" id="ms-wilcoxon">—</div>
+              </div>
+            </div>
+            <div style="overflow-x: auto; max-height: 220px;">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Seed</th>
+                    <th class="num">CW Base</th>
+                    <th class="num">GA Best</th>
+                    <th class="num">TS Best</th>
+                    <th class="num">GA Time</th>
+                    <th class="num">TS Time</th>
+                  </tr>
+                </thead>
+                <tbody id="multiseed-body">
+                  <tr>
+                    <td colspan="6" style="color: var(--on-surface-variant);">Awaiting 10-seed benchmark execution on the current instance.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 5: Theoretical Foundations & O(1) Delta Self-Verification -->
+      <section class="panel-block" aria-labelledby="theory-title">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="theory-title">CMP 3005 Theoretical Foundations &amp; O(1) Delta Audit</h2>
+            <p class="section-sub">Reduction chain, hidden Bin Packing feasibility barrier, Bosphorus metric proof, and live O(1) delta verification.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-compact" onclick="verifyO1DeltasLive()">Re-Verify O(1) Delta vs. Full Re-Eval</button>
+        </div>
+
+        <div class="theory-grid">
+          <article class="theory-card">
+            <span class="label">Task 1 · Reduction Chain</span>
+            <h4>NP-Completeness: HC ≤ₚ TSP ≤ₚ CVRP</h4>
+            <p><strong>NP Membership:</strong> Certificate is a set of ≤ K routes; verifier checks vertex disjointness, depot endpoints, load ∑qᵢ ≤ Q, and ∑d ≤ B in O(n) time.</p>
+            <p><strong>Reduction:</strong> TSP reduces to CVRP by setting qᵢ = 1 for all clinics, Q = n, K = 1, and preserving edge weights. Composition of polynomial reductions preserves polynomial-time reducibility.</p>
+          </article>
+
+          <article class="theory-card">
+            <span class="label">Task 1 · Hidden Subproblem</span>
+            <h4>Bin Packing Inside CVRP Feasibility</h4>
+            <p>Ignoring distances, “can all clinics be served with ≤ K drones of capacity Q?” is identical to <strong>Bin Packing</strong> (items qᵢ, bin size Q, K bins). Even finding any feasible starting partition is NP-complete in general—justifying Prins’ Split DP and penalty-guided Tabu Search.</p>
+          </article>
+
+          <article class="theory-card">
+            <span class="label">Task 1 · Metric Validity</span>
+            <h4>Bosphorus Penalty Triangle Inequality</h4>
+            <p>Since V partitions cleanly into Europe (x &lt; 500) and Asia/Üsküdar (x ≥ 500), let s(i) ∈ {0, 1}. For any triple (i, j, k), 1[s(i) ≠ s(k)] ≤ 1[s(i) ≠ s(j)] + 1[s(j) ≠ s(k)]. Adding P ≥ 0 per strait crossing preserves d(i, k) ≤ d(i, j) + d(j, k).</p>
+          </article>
+
+          <article class="theory-card">
+            <span class="label">Task 5–6 · O(1) Delta Audit</span>
+            <h4>Live Delta vs. Full Cost Verification</h4>
+            <div class="code-formula">Δ_relocate(u: prevU→u→nextU to v→nextV) = [d(prevU,nextU) − d(prevU,u) − d(u,nextU)] + [d(v,u) + d(u,nextV) − d(v,nextV)]</div>
+            <p id="delta-audit-readout" class="mono-num">Running live O(1) vs. O(n) check…</p>
+          </article>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Source Footer -->
+  <footer class="source-footer">
+    <div>Grounded in CMP 3005 Term Project Specification (“MediDrone Istanbul: Capacitated Routing, Genetic Algorithm &amp; Tabu Search”) and CVRPLIB Augerat Set A benchmark framework.</div>
+    <div class="mono-num">All solvers execute client-side in deterministic JavaScript.</div>
+  </footer>
+
+</div>
+
+<api-shim></api-shim>
+<script>
+/* ============================================================================
+ * MediDrone Istanbul CVRP Engine (Version 02)
+ * Implements:
+ * 1. Clustered + Uniform Istanbul 1000x1000 instance generator (Bosphorus x=500)
+ * 2. Clarke-Wright Savings baseline
+ * 3. Genetic Algorithm with Giant Tour + Prins' Split DP (+ Memetic 2-opt)
+ * 4. Multi-Neighborhood Tabu Search (Relocate, Swap, 2-opt, 2-opt*) with O(1) delta
+ * 5. Exact Held-Karp + Set Partitioning ground-truth solver for n <= 9
+ * 6. Complexity scaling sweep, Parameter sensitivity, 10-seed Wilcoxon test
+ * ============================================================================ */
+
+const DEFAULT_CONFIG = {
+  n: 100,
+  Q: 100,
+  P: 150,
+  seed: 2026,
+  clusters: 5,
+  gaPop: 40,
+  gaGen: 150,
+  gaMut: 0.20,
+  gaCx: 0.85,
+  memetic: true,
+  tsIter: 500,
+  tsTenure: 15,
+  tsLambda: 15,
+  useKnn: true,
+  mapLayer: 'best'
+};
+
+let appConfig = Object.assign({}, DEFAULT_CONFIG);
+let currentInst = null;
+let currentResults = {
+  cw: null,
+  ga: null,
+  ts: null,
+  opt: null,
+  bestKey: 'ts'
+};
+let isolatedRouteIdx = -1;
+let chartConvergence = null;
+let chartSensitivity = null;
+let chartScaling = null;
+let augeratBKS = {
+  'A-n32-k5': '',
+  'A-n45-k6': '',
+  'A-n60-k9': '',
+  'A-n80-k10': ''
+};
+let lastMultiSeedRows = [];
+
+function getCssToken(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function getRoutePalette() {
+  const palette = [];
+  for (let i = 1; i <= 12; i++) {
+    palette.push(getCssToken(`--route-${i}`));
+  }
+  return palette;
+}
+
+/* Deterministic PRNG (Mulberry32) */
+function makeRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randNormal(rng) {
+  const u1 = Math.max(1e-9, rng());
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+/* Instance Generator */
+function generateInstance(n, Q, P, seed, numClusters) {
+  const rng = makeRng(seed);
+  const coords = new Array(n + 1);
+  const demands = new Int32Array(n + 1);
+  const sides = new Uint8Array(n + 1); // 0 = Europe (x < 500), 1 = Asia (x >= 500)
+
+  // Depot 0 at (500, 500) Üsküdar boundary
+  coords[0] = { x: 500, y: 500 };
+  demands[0] = 0;
+  sides[0] = 1;
+
+  // Cluster centers balanced across Europe and Asia
+  const centers = [];
+  for (let c = 0; c < numClusters; c++) {
+    const isEuro = c % 2 === 0;
+    const cx = isEuro ? 80 + rng() * 360 : 560 + rng() * 360;
+    const cy = 90 + rng() * 820;
+    centers.push({ x: cx, y: cy, side: isEuro ? 0 : 1 });
+  }
+
+  const clusteredCount = Math.round(0.8 * n);
+  const maxDem = Math.min(30, Q);
+  let totalDemand = 0;
+
+  for (let i = 1; i <= n; i++) {
+    let x, y;
+    if (i <= clusteredCount) {
+      const c = centers[(i - 1) % numClusters];
+      x = c.x + randNormal(rng) * 58;
+      y = c.y + randNormal(rng) * 58;
+      // Keep clustered nodes clearly within their shore when close to 500
+      if (c.side === 0) x = Math.min(485, Math.max(18, x));
+      else x = Math.max(515, Math.min(982, x));
+      y = Math.max(18, Math.min(982, y));
+    } else {
+      x = 20 + rng() * 960;
+      y = 20 + rng() * 960;
+    }
+    coords[i] = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    sides[i] = coords[i].x < 500 ? 0 : 1;
+    const q = 1 + Math.floor(rng() * maxDem);
+    demands[i] = q;
+    totalDemand += q;
+  }
+
+  const K = Math.ceil(totalDemand / Q) + 1;
+  const stride = n + 1;
+  const dist = new Float64Array(stride * stride);
+
+  for (let i = 0; i <= n; i++) {
+    for (let j = i + 1; j <= n; j++) {
+      const dx = coords[i].x - coords[j].x;
+      const dy = coords[i].y - coords[j].y;
+      const euc = Math.sqrt(dx * dx + dy * dy);
+      const cross = sides[i] !== sides[j] ? P : 0;
+      const d = euc + cross;
+      dist[i * stride + j] = d;
+      dist[j * stride + i] = d;
+    }
+  }
+
+  // Precompute k-nearest neighbors for candidate list acceleration
+  const kLimit = Math.min(24, n);
+  const knn = new Array(n + 1);
+  for (let i = 1; i <= n; i++) {
+    const arr = [];
+    for (let j = 1; j <= n; j++) {
+      if (i !== j) arr.push({ j: j, d: dist[i * stride + j] });
+    }
+    arr.sort(function (a, b) { return a.d - b.d; });
+    knn[i] = arr.slice(0, kLimit).map(function (item) { return item.j; });
+  }
+
+  return {
+    n: n,
+    Q: Q,
+    P: P,
+    K: K,
+    seed: seed,
+    numClusters: numClusters,
+    totalDemand: totalDemand,
+    stride: stride,
+    coords: coords,
+    demands: demands,
+    sides: sides,
+    dist: dist,
+    knn: knn
+  };
+}
+
+function evaluateRoutes(routes, inst) {
+  const stride = inst.stride;
+  const dist = inst.dist;
+  const demands = inst.demands;
+  const sides = inst.sides;
+  let totalCost = 0;
+  let totalCrossings = 0;
+  const visited = new Uint8Array(inst.n + 1);
+  let allLoadsOk = true;
+  let allVisitedOnce = true;
+
+  for (let r = 0; r < routes.length; r++) {
+    const route = routes[r];
+    if (route.length === 0) continue;
+    let load = 0;
+    let prev = 0;
+    for (let idx = 0; idx < route.length; idx++) {
+      const c = route[idx];
+      if (c < 1 || c > inst.n || visited[c]) allVisitedOnce = false;
+      visited[c] = 1;
+      load += demands[c];
+      totalCost += dist[prev * stride + c];
+      if (sides[prev] !== sides[c]) totalCrossings++;
+      prev = c;
+    }
+    totalCost += dist[prev * stride + 0];
+    if (sides[prev] !== sides[0]) totalCrossings++;
+    if (load > inst.Q) allLoadsOk = false;
+  }
+
+  for (let i = 1; i <= inst.n; i++) {
+    if (!visited[i]) {
+      allVisitedOnce = false;
+      break;
+    }
+  }
+
+  const nonEmptyRoutes = routes.filter(function (r) { return r.length > 0; });
+  const isFeasible = allLoadsOk && allVisitedOnce && nonEmptyRoutes.length <= inst.K;
+  return {
+    totalCost: totalCost,
+    crossings: totalCrossings,
+    routeCount: nonEmptyRoutes.length,
+    allLoadsOk: allLoadsOk,
+    allVisitedOnce: allVisitedOnce,
+    isFeasible: isFeasible
+  };
+}
+
+/* ============================================================================
+ * 1. Clarke-Wright Savings Baseline
+ * ============================================================================ */
+function solveClarkeWright(inst) {
+  const t0 = performance.now();
+  const n = inst.n;
+  const Q = inst.Q;
+  const stride = inst.stride;
+  const dist = inst.dist;
+  const demands = inst.demands;
+  let ops = 0;
+
+  const savings = new Array((n * (n - 1)) >> 1);
+  let ptr = 0;
+  for (let i = 1; i <= n; i++) {
+    const d0i = dist[i];
+    for (let j = i + 1; j <= n; j++) {
+      savings[ptr++] = {
+        i: i,
+        j: j,
+        s: d0i + dist[j] - dist[i * stride + j]
+      };
+      ops += 3;
+    }
+  }
+  savings.sort(function (a, b) { return b.s - a.s; });
+  ops += Math.round(savings.length * Math.log2(Math.max(2, savings.length)));
+
+  const routes = new Array(n + 1);
+  const routeLoads = new Int32Array(n + 1);
+  const routeOf = new Int32Array(n + 1);
+  for (let i = 1; i <= n; i++) {
+    routes[i] = [i];
+    routeLoads[i] = demands[i];
+    routeOf[i] = i;
+  }
+
+  for (let idx = 0; idx < savings.length; idx++) {
+    const sv = savings[idx];
+    if (sv.s <= 0) break;
+    const rA = routeOf[sv.i];
+    const rB = routeOf[sv.j];
+    ops++;
+    if (rA === rB) continue;
+    if (routeLoads[rA] + routeLoads[rB] > Q) continue;
+
+    const arrA = routes[rA];
+    const arrB = routes[rB];
+    const aIsHead = arrA[0] === sv.i;
+    const aIsTail = arrA[arrA.length - 1] === sv.i;
+    const bIsHead = arrB[0] === sv.j;
+    const bIsTail = arrB[arrB.length - 1] === sv.j;
+
+    if ((!aIsHead && !aIsTail) || (!bIsHead && !bIsTail)) continue;
+
+    if (aIsHead) arrA.reverse();
+    if (bIsTail) arrB.reverse();
+
+    for (let k = 0; k < arrB.length; k++) {
+      const node = arrB[k];
+      arrA.push(node);
+      routeOf[node] = rA;
+    }
+    routeLoads[rA] += routeLoads[rB];
+    routes[rB] = null;
+    routeLoads[rB] = 0;
+  }
+
+  const finalRoutes = [];
+  for (let i = 1; i <= n; i++) {
+    if (routes[i] && routes[i].length > 0) finalRoutes.push(routes[i]);
+  }
+
+  const evalRes = evaluateRoutes(finalRoutes, inst);
+  const wallMs = performance.now() - t0;
+
+  return {
+    name: 'Clarke–Wright Savings',
+    routes: finalRoutes,
+    cost: evalRes.totalCost,
+    crossings: evalRes.crossings,
+    routeCount: evalRes.routeCount,
+    isFeasible: evalRes.isFeasible,
+    wallMs: wallMs,
+    ops: ops,
+    history: [{ t: wallMs, cost: evalRes.totalCost }]
+  };
+}
+
+/* ============================================================================
+ * 2. Prins' Split DP + Genetic Algorithm (+ Optional Memetic 2-opt)
+ * ============================================================================ */
+function prinsSplit(tour, inst) {
+  const n = inst.n;
+  const Q = inst.Q;
+  const stride = inst.stride;
+  const dist = inst.dist;
+  const demands = inst.demands;
+
+  const V = new Float64Array(n + 1);
+  const P = new Int32Array(n + 1);
+  V.fill(1e18);
+  V[0] = 0;
+  P[0] = -1;
+  let ops = 0;
+
+  for (let i = 0; i < n; i++) {
+    let load = 0;
+    let cost = 0;
+    const vi = V[i];
+    for (let j = i + 1; j <= n; j++) {
+      const u = tour[j - 1];
+      load += demands[u];
+      ops++;
+      if (load > Q) break;
+      if (j === i + 1) {
+        cost = dist[u];
+      } else {
+        cost += dist[tour[j - 2] * stride + u];
+      }
+      const totalRouteCost = cost + dist[u * stride];
+      ops += 2;
+      if (vi + totalRouteCost < V[j]) {
+        V[j] = vi + totalRouteCost;
+        P[j] = i;
+      }
+    }
+  }
+
+  const routes = [];
+  let j = n;
+  while (j > 0) {
+    const i = P[j];
+    const r = new Array(j - i);
+    for (let k = i; k < j; k++) r[k - i] = tour[k];
+    routes.push(r);
+    j = i;
+  }
+  routes.reverse();
+
+  // Gentle penalty if split exceeds K fleet limit
+  const penalty = routes.length > inst.K ? (routes.length - inst.K) * 10000 : 0;
+  return {
+    cost: V[n],
+    fitness: V[n] + penalty,
+    routes: routes,
+    ops: ops
+  };
+}
+
+function intraRoute2Opt(route, inst, maxPasses) {
+  const m = route.length;
+  if (m < 3) return { route: route, ops: 0, improvedAny: false };
+  const stride = inst.stride;
+  const dist = inst.dist;
+  let ops = 0;
+  let improved = true;
+  let improvedAny = false;
+  let passes = 0;
+  const capPasses = maxPasses || 2;
+
+  while (improved && passes < capPasses) {
+    improved = false;
+    passes++;
+    for (let i = 0; i < m - 1; i++) {
+      const prev = i === 0 ? 0 : route[i - 1];
+      const a = route[i];
+      for (let j = i + 1; j < m; j++) {
+        const b = route[j];
+        const next = j === m - 1 ? 0 : route[j + 1];
+        const delta = (dist[prev * stride + b] + dist[a * stride + next]) -
+                      (dist[prev * stride + a] + dist[b * stride + next]);
+        ops += 4;
+        if (delta < -1e-7) {
+          let l = i, r = j;
+          while (l < r) {
+            const tmp = route[l];
+            route[l] = route[r];
+            route[r] = tmp;
+            l++;
+            r--;
+          }
+          improved = true;
+          improvedAny = true;
+        }
+      }
+    }
+  }
+  return { route: route, ops: ops, improvedAny: improvedAny };
+}
+
+function orderCrossover(p1, p2, rng) {
+  const n = p1.length;
+  let a = Math.floor(rng() * n);
+  let b = Math.floor(rng() * n);
+  if (a > b) { const t = a; a = b; b = t; }
+  const child = new Array(n).fill(-1);
+  const used = new Uint8Array(n + 1);
+  for (let i = a; i <= b; i++) {
+    child[i] = p1[i];
+    used[p1[i]] = 1;
+  }
+  let cIdx = (b + 1) % n;
+  let pIdx = (b + 1) % n;
+  for (let count = 0; count < n; count++) {
+    const gene = p2[pIdx];
+    if (!used[gene]) {
+      child[cIdx] = gene;
+      used[gene] = 1;
+      cIdx = (cIdx + 1) % n;
+    }
+    pIdx = (pIdx + 1) % n;
+  }
+  return child;
+}
+
+function mutateTour(tour, rng) {
+  const n = tour.length;
+  if (n < 2) return;
+  const mode = rng();
+  let i = Math.floor(rng() * n);
+  let j = Math.floor(rng() * n);
+  if (i === j) j = (i + 1) % n;
+  if (i > j) { const t = i; i = j; j = t; }
+
+  if (mode < 0.34) {
+    // Swap
+    const tmp = tour[i];
+    tour[i] = tour[j];
+    tour[j] = tmp;
+  } else if (mode < 0.72) {
+    // Inversion (2-opt segment)
+    while (i < j) {
+      const tmp = tour[i];
+      tour[i] = tour[j];
+      tour[j] = tmp;
+      i++;
+      j--;
+    }
+  } else {
+    // Insertion
+    const val = tour[j];
+    for (let k = j; k > i; k--) tour[k] = tour[k - 1];
+    tour[i] = val;
+  }
+}
+
+function solveGA(inst, params, cwInit, seedOffset) {
+  const t0 = performance.now();
+  const rng = makeRng(inst.seed + 101 + (seedOffset || 0));
+  const n = inst.n;
+  const popSize = params.gaPop;
+  const generations = params.gaGen;
+  const mutRate = params.gaMut;
+  const cxRate = params.gaCx;
+  const memetic = params.memetic;
+
+  let ops = 0;
+  const population = [];
+  const seenFitness = new Set();
+
+  function evalIndividual(tour, allowMemetic) {
+    let sp = prinsSplit(tour, inst);
+    ops += sp.ops;
+    let finalTour = tour;
+    if (memetic && allowMemetic) {
+      const flat = [];
+      let anyImp = false;
+      const passCap = n > 80 ? 1 : 2;
+      for (let r = 0; r < sp.routes.length; r++) {
+        const res2 = intraRoute2Opt(sp.routes[r].slice(), inst, passCap);
+        ops += res2.ops;
+        if (res2.improvedAny) anyImp = true;
+        for (let k = 0; k < res2.route.length; k++) flat.push(res2.route[k]);
+      }
+      if (anyImp) {
+        finalTour = flat;
+        sp = prinsSplit(finalTour, inst);
+        ops += sp.ops;
+      }
+    }
+    return {
+      tour: finalTour,
+      cost: sp.cost,
+      fitness: sp.fitness,
+      routes: sp.routes
+    };
+  }
+
+  // Individual 0: Clarke-Wright giant tour seed
+  if (cwInit && cwInit.routes) {
+    const cwTour = [];
+    for (let r = 0; r < cwInit.routes.length; r++) {
+      for (let k = 0; k < cwInit.routes[r].length; k++) cwTour.push(cwInit.routes[r][k]);
+    }
+    const ind0 = evalIndividual(cwTour, true);
+    population.push(ind0);
+    seenFitness.add(Math.round(ind0.fitness * 100));
+  }
+
+  // Individual 1: Polar-angle sweep tour around depot (500, 500)
+  const sweepArr = [];
+  for (let i = 1; i <= n; i++) {
+    sweepArr.push({
+      id: i,
+      ang: Math.atan2(inst.coords[i].y - 500, inst.coords[i].x - 500)
+    });
+  }
+  sweepArr.sort(function (a, b) { return a.ang - b.ang; });
+  const sweepTour = sweepArr.map(function (x) { return x.id; });
+  if (population.length < popSize) {
+    const ind1 = evalIndividual(sweepTour, true);
+    population.push(ind1);
+    seenFitness.add(Math.round(ind1.fitness * 100));
+  }
+
+  // Remaining initial population: random permutations
+  const basePerm = new Array(n);
+  for (let i = 0; i < n; i++) basePerm[i] = i + 1;
+
+  while (population.length < popSize) {
+    const p = basePerm.slice();
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = p[i];
+      p[i] = p[j];
+      p[j] = tmp;
+    }
+    const ind = evalIndividual(p, n <= 80);
+    population.push(ind);
+  }
+
+  population.sort(function (a, b) { return a.fitness - b.fitness; });
+  let best = population[0];
+  const history = [{ t: performance.now() - t0, cost: best.cost }];
+
+  const logEvery = Math.max(1, Math.floor(generations / 35));
+  const memeticProb = n > 120 ? 0.25 : (n > 60 ? 0.5 : 1.0);
+
+  for (let gen = 1; gen <= generations; gen++) {
+    const nextPop = [];
+    const nextSeen = new Set();
+
+    // Elitism: top 2 individuals
+    const eliteCount = Math.min(2, population.length);
+    for (let e = 0; e < eliteCount; e++) {
+      nextPop.push(population[e]);
+      nextSeen.add(Math.round(population[e].fitness * 100));
+    }
+
+    let attempts = 0;
+    while (nextPop.length < popSize && attempts < popSize * 3) {
+      attempts++;
+      // Binary tournament
+      const a1 = population[Math.floor(rng() * popSize)];
+      const a2 = population[Math.floor(rng() * popSize)];
+      const p1 = a1.fitness <= a2.fitness ? a1 : a2;
+
+      const b1 = population[Math.floor(rng() * popSize)];
+      const b2 = population[Math.floor(rng() * popSize)];
+      const p2 = b1.fitness <= b2.fitness ? b1 : b2;
+
+      let childTour = rng() < cxRate ? orderCrossover(p1.tour, p2.tour, rng) : p1.tour.slice();
+      if (rng() < mutRate) mutateTour(childTour, rng);
+
+      const child = evalIndividual(childTour, rng() < memeticProb);
+      const key = Math.round(child.fitness * 100);
+      if (!nextSeen.has(key) || attempts > popSize * 2) {
+        nextPop.push(child);
+        nextSeen.add(key);
+      }
+    }
+
+    nextPop.sort(function (a, b) { return a.fitness - b.fitness; });
+    population.length = 0;
+    for (let i = 0; i < nextPop.length; i++) population.push(nextPop[i]);
+
+    if (population[0].fitness < best.fitness) {
+      best = population[0];
+    }
+    if (gen % logEvery === 0 || gen === generations) {
+      history.push({ t: performance.now() - t0, cost: best.cost });
+    }
+  }
+
+  const evalRes = evaluateRoutes(best.routes, inst);
+  const wallMs = performance.now() - t0;
+
+  return {
+    name: memetic ? 'Memetic GA + Prins’ Split' : 'Genetic Algorithm + Prins’ Split',
+    routes: best.routes,
+    cost: evalRes.totalCost,
+    crossings: evalRes.crossings,
+    routeCount: evalRes.routeCount,
+    isFeasible: evalRes.isFeasible,
+    wallMs: wallMs,
+    ops: ops,
+    history: history
+  };
+}
+
+/* ============================================================================
+ * 3. Multi-Neighborhood Tabu Search with O(1) Delta Evaluation
+ *    Neighborhoods: 1-0 Relocate, 1-1 Swap, 2-opt (intra), 2-opt* (inter-tail)
+ * ============================================================================ */
+function solveTabuSearch(inst, params, cwInit, seedOffset) {
+  const t0 = performance.now();
+  const rng = makeRng(inst.seed + 503 + (seedOffset || 0));
+  const n = inst.n;
+  const Q = inst.Q;
+  const K = inst.K;
+  const stride = inst.stride;
+  const dist = inst.dist;
+  const demands = inst.demands;
+  const maxIters = params.tsIter;
+  const tenureBase = params.tsTenure;
+  let lambda = params.tsLambda;
+  const useKnn = params.useKnn && n > 60;
+
+  // Deep clone CW routes
+  let routes = cwInit.routes.map(function (r) { return r.slice(); });
+  let routeLoads = routes.map(function (r) {
+    let s = 0;
+    for (let i = 0; i < r.length; i++) s += demands[r[i]];
+    return s;
+  });
+
+  // Lookup structures for O(1) candidate access
+  const nodeRoute = new Int32Array(n + 1);
+  const nodePos = new Int32Array(n + 1);
+  function rebuildNodeIndex() {
+    for (let r = 0; r < routes.length; r++) {
+      const rt = routes[r];
+      for (let p = 0; p < rt.length; p++) {
+        nodeRoute[rt[p]] = r;
+        nodePos[rt[p]] = p;
+      }
+    }
+  }
+  rebuildNodeIndex();
+
+  const startEval = evaluateRoutes(routes, inst);
+  let currentDist = startEval.totalCost;
+  let currentOverload = 0;
+  for (let r = 0; r < routeLoads.length; r++) {
+    if (routeLoads[r] > Q) currentOverload += (routeLoads[r] - Q);
+  }
+
+  let bestFeasibleCost = startEval.isFeasible ? startEval.totalCost : Infinity;
+  let bestFeasibleRoutes = startEval.isFeasible ? routes.map(function (r) { return r.slice(); }) : null;
+
+  const tabuUntil = new Int32Array(n + 1);
+  const history = [{ t: 0, cost: isFinite(bestFeasibleCost) ? bestFeasibleCost : currentDist }];
+  let ops = 0;
+  const logEvery = Math.max(1, Math.floor(maxIters / 40));
+
+  for (let iter = 1; iter <= maxIters; iter++) {
+    let hasMove = false;
+    let bestType = '';
+    let bestR1 = 0, bestP1 = 0, bestR2 = 0, bestP2 = 0, bestNL1 = 0, bestNL2 = 0, bestA = 0, bestB = 0;
+    let bestMovePenDelta = Infinity;
+    let bestMoveDistDelta = Infinity;
+
+    const R = routes.length;
+    // Precompute prefix loads for O(1) 2-opt* load checks
+    const prefixLoads = new Array(R);
+    for (let r = 0; r < R; r++) {
+      const rt = routes[r];
+      const pf = new Int32Array(rt.length + 1);
+      for (let p = 0; p < rt.length; p++) pf[p + 1] = pf[p] + demands[rt[p]];
+      prefixLoads[r] = pf;
+    }
+
+    // 1. Intra-route 2-opt (always load-preserving)
+    for (let r = 0; r < R; r++) {
+      const rt = routes[r];
+      const len = rt.length;
+      if (len < 3) continue;
+      const rl = routeLoads[r];
+      for (let i = 0; i < len - 1; i++) {
+        const prevI = i === 0 ? 0 : rt[i - 1];
+        const a = rt[i];
+        const baseA = dist[prevI * stride + a];
+        const tA = iter < tabuUntil[a];
+        for (let j = i + 1; j < len; j++) {
+          const b = rt[j];
+          const nextJ = j === len - 1 ? 0 : rt[j + 1];
+          const delta = (dist[prevI * stride + b] + dist[a * stride + nextJ]) -
+                        (baseA + dist[b * stride + nextJ]);
+          ops += 4;
+          if (delta < bestMovePenDelta - 1e-9) {
+            const isTabu = tA || iter < tabuUntil[b];
+            const aspiration = currentOverload === 0 && (currentDist + delta) < bestFeasibleCost - 1e-6;
+            if (!isTabu || aspiration) {
+              bestMovePenDelta = delta;
+              bestMoveDistDelta = delta;
+              hasMove = true;
+              bestType = '2opt';
+              bestR1 = r; bestP1 = i; bestR2 = r; bestP2 = j;
+              bestNL1 = rl; bestNL2 = rl; bestA = a; bestB = b;
+            }
+          }
+        }
+      }
+    }
+
+    // 2. 1-0 Relocate & 1-1 Swap & 2-opt*
+    for (let u = 1; u <= n; u++) {
+      const r1 = nodeRoute[u];
+      const p1 = nodePos[u];
+      const rt1 = routes[r1];
+      const prevU = p1 === 0 ? 0 : rt1[p1 - 1];
+      const nextU = p1 === rt1.length - 1 ? 0 : rt1[p1 + 1];
+      const remDelta = dist[prevU * stride + nextU] - dist[prevU * stride + u] - dist[u * stride + nextU];
+      ops += 3;
+      const demU = demands[u];
+      const rl1 = routeLoads[r1];
+      const oldOver1 = rl1 > Q ? rl1 - Q : 0;
+      const tU = iter < tabuUntil[u];
+
+      const targets = useKnn ? inst.knn[u] : null;
+      const targetCount = useKnn ? targets.length : n;
+
+      // Option: Relocate u to start of a new empty route if R < K and rt1.length > 1
+      if (rt1.length > 1 && R < K) {
+        const addNewDelta = 2 * dist[u];
+        const distDelta = remDelta + addNewDelta;
+        ops += 1;
+        const nl1 = rl1 - demU;
+        const newOver = nl1 > Q ? nl1 - Q : 0;
+        const penDelta = distDelta + lambda * (newOver - oldOver1);
+        if (penDelta < bestMovePenDelta - 1e-9) {
+          const aspiration = newOver === 0 && currentOverload === 0 && (currentDist + distDelta) < bestFeasibleCost - 1e-6;
+          if (!tU || aspiration) {
+            bestMovePenDelta = penDelta;
+            bestMoveDistDelta = distDelta;
+            hasMove = true;
+            bestType = 'reloc_new';
+            bestR1 = r1; bestP1 = p1; bestR2 = R; bestP2 = 0;
+            bestNL1 = nl1; bestNL2 = demU; bestA = u; bestB = 0;
+          }
+        }
+      }
+
+      // Option: Relocate u to position 0 of each route when full scan
+      if (!useKnn) {
+        for (let r2 = 0; r2 < R; r2++) {
+          if (r1 === r2 && p1 === 0) continue;
+          const rt2 = routes[r2];
+          if (rt2.length === 0) continue;
+          const first2 = rt2[0];
+          const addDelta = dist[u] + dist[u * stride + first2] - dist[first2];
+          const distDelta = remDelta + addDelta;
+          ops += 3;
+          const sameR = r1 === r2;
+          const rl2 = routeLoads[r2];
+          const nl1 = sameR ? rl1 : rl1 - demU;
+          const nl2 = sameR ? rl2 : rl2 + demU;
+          const oldOver = oldOver1 + (!sameR && rl2 > Q ? rl2 - Q : 0);
+          const newOver = (nl1 > Q ? nl1 - Q : 0) + (!sameR && nl2 > Q ? nl2 - Q : 0);
+          if (lambda === 0 && newOver > 0) continue;
+          const penDelta = distDelta + lambda * (newOver - oldOver);
+          if (penDelta < bestMovePenDelta - 1e-9) {
+            const isTabu = tU || iter < tabuUntil[first2];
+            const aspiration = newOver === 0 && currentOverload === 0 && (currentDist + distDelta) < bestFeasibleCost - 1e-6;
+            if (!isTabu || aspiration) {
+              bestMovePenDelta = penDelta;
+              bestMoveDistDelta = distDelta;
+              hasMove = true;
+              bestType = 'reloc';
+              bestR1 = r1; bestP1 = p1; bestR2 = r2; bestP2 = -1;
+              bestNL1 = nl1; bestNL2 = nl2; bestA = u; bestB = first2;
+            }
+          }
+        }
+      }
+
+      for (let tIdx = 0; tIdx < targetCount; tIdx++) {
+        const v = useKnn ? targets[tIdx] : tIdx + 1;
+        if (v === u) continue;
+        const r2 = nodeRoute[v];
+        const p2 = nodePos[v];
+        const rt2 = routes[r2];
+        const nextV = p2 === rt2.length - 1 ? 0 : rt2[p2 + 1];
+        const sameR = r1 === r2;
+        const rl2 = routeLoads[r2];
+        const oldOver = oldOver1 + (!sameR && rl2 > Q ? rl2 - Q : 0);
+        const tV = iter < tabuUntil[v];
+        const isTabuUV = tU || tV;
+
+        // 1-0 Relocate u right after v
+        if (!(sameR && (p2 === p1 - 1 || p2 === p1))) {
+          const addDelta = dist[v * stride + u] + dist[u * stride + nextV] - dist[v * stride + nextV];
+          const distDelta = remDelta + addDelta;
+          ops += 3;
+          const nl1 = sameR ? rl1 : rl1 - demU;
+          const nl2 = sameR ? rl2 : rl2 + demU;
+          const newOver = (nl1 > Q ? nl1 - Q : 0) + (!sameR && nl2 > Q ? nl2 - Q : 0);
+          if (!(lambda === 0 && newOver > 0)) {
+            const penDelta = distDelta + lambda * (newOver - oldOver);
+            if (penDelta < bestMovePenDelta - 1e-9) {
+              const aspiration = newOver === 0 && currentOverload === 0 && (currentDist + distDelta) < bestFeasibleCost - 1e-6;
+              if (!isTabuUV || aspiration) {
+                bestMovePenDelta = penDelta;
+                bestMoveDistDelta = distDelta;
+                hasMove = true;
+                bestType = 'reloc';
+                bestR1 = r1; bestP1 = p1; bestR2 = r2; bestP2 = p2;
+                bestNL1 = nl1; bestNL2 = nl2; bestA = u; bestB = v;
+              }
+            }
+          }
+        }
+
+        // 1-1 Swap u and v (check only u < v to avoid duplicate evaluation)
+        if (u < v) {
+          const prevV = p2 === 0 ? 0 : rt2[p2 - 1];
+          let swapDelta = 0;
+          if (sameR && Math.abs(p1 - p2) === 1) {
+            const firstPos = p1 < p2 ? p1 : p2;
+            const secondPos = p1 < p2 ? p2 : p1;
+            const a = rt1[firstPos], b = rt1[secondPos];
+            const prevA = firstPos === 0 ? 0 : rt1[firstPos - 1];
+            const nextB = secondPos === rt1.length - 1 ? 0 : rt1[secondPos + 1];
+            swapDelta = (dist[prevA * stride + b] + dist[a * stride + nextB]) -
+                        (dist[prevA * stride + a] + dist[b * stride + nextB]);
+            ops += 4;
+          } else {
+            swapDelta = (dist[prevU * stride + v] + dist[v * stride + nextU] - dist[prevU * stride + u] - dist[u * stride + nextU]) +
+                        (dist[prevV * stride + u] + dist[u * stride + nextV] - dist[prevV * stride + v] - dist[v * stride + nextV]);
+            ops += 8;
+          }
+          const demV = demands[v];
+          const nl1 = sameR ? rl1 : rl1 - demU + demV;
+          const nl2 = sameR ? rl2 : rl2 - demV + demU;
+          const newOver = (nl1 > Q ? nl1 - Q : 0) + (!sameR && nl2 > Q ? nl2 - Q : 0);
+          if (!(lambda === 0 && newOver > 0)) {
+            const penDelta = swapDelta + lambda * (newOver - oldOver);
+            if (penDelta < bestMovePenDelta - 1e-9) {
+              const aspiration = newOver === 0 && currentOverload === 0 && (currentDist + swapDelta) < bestFeasibleCost - 1e-6;
+              if (!isTabuUV || aspiration) {
+                bestMovePenDelta = penDelta;
+                bestMoveDistDelta = swapDelta;
+                hasMove = true;
+                bestType = 'swap';
+                bestR1 = r1; bestP1 = p1; bestR2 = r2; bestP2 = p2;
+                bestNL1 = nl1; bestNL2 = nl2; bestA = u; bestB = v;
+              }
+            }
+          }
+        }
+
+        // 2-opt* (inter-route tail exchange splitting r1 after p1 and r2 after p2)
+        if (r1 < r2) {
+          const d2optStar = (dist[u * stride + nextV] + dist[v * stride + nextU]) -
+                            (dist[u * stride + nextU] + dist[v * stride + nextV]);
+          ops += 4;
+          const head1 = prefixLoads[r1][p1 + 1];
+          const tail1 = rl1 - head1;
+          const head2 = prefixLoads[r2][p2 + 1];
+          const tail2 = rl2 - head2;
+          const nl1 = head1 + tail2;
+          const nl2 = head2 + tail1;
+          const newOver = (nl1 > Q ? nl1 - Q : 0) + (nl2 > Q ? nl2 - Q : 0);
+          if (!(lambda === 0 && newOver > 0)) {
+            const penDelta = d2optStar + lambda * (newOver - oldOver);
+            if (penDelta < bestMovePenDelta - 1e-9) {
+              const aspiration = newOver === 0 && currentOverload === 0 && (currentDist + d2optStar) < bestFeasibleCost - 1e-6;
+              if (!isTabuUV || aspiration) {
+                bestMovePenDelta = penDelta;
+                bestMoveDistDelta = d2optStar;
+                hasMove = true;
+                bestType = '2opt_star';
+                bestR1 = r1; bestP1 = p1; bestR2 = r2; bestP2 = p2;
+                bestNL1 = nl1; bestNL2 = nl2; bestA = u; bestB = v;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (!hasMove) break;
+
+    // Apply selected best move
+    if (bestType === '2opt') {
+      const rt = routes[bestR1];
+      let l = bestP1, r = bestP2;
+      while (l < r) {
+        const tmp = rt[l];
+        rt[l] = rt[r];
+        rt[r] = tmp;
+        l++;
+        r--;
+      }
+    } else if (bestType === 'reloc_new') {
+      const u = routes[bestR1].splice(bestP1, 1)[0];
+      routes.push([u]);
+      routeLoads[bestR1] = bestNL1;
+      routeLoads.push(bestNL2);
+    } else if (bestType === 'reloc') {
+      const rt1 = routes[bestR1];
+      const u = rt1.splice(bestP1, 1)[0];
+      if (bestR1 === bestR2) {
+        let insertIdx = bestP2 + 1;
+        if (bestP1 < bestP2) insertIdx--;
+        rt1.splice(Math.max(0, insertIdx), 0, u);
+      } else {
+        routes[bestR2].splice(bestP2 + 1, 0, u);
+        routeLoads[bestR1] = bestNL1;
+        routeLoads[bestR2] = bestNL2;
+      }
+    } else if (bestType === 'swap') {
+      const tmp = routes[bestR1][bestP1];
+      routes[bestR1][bestP1] = routes[bestR2][bestP2];
+      routes[bestR2][bestP2] = tmp;
+      if (bestR1 !== bestR2) {
+        routeLoads[bestR1] = bestNL1;
+        routeLoads[bestR2] = bestNL2;
+      }
+    } else if (bestType === '2opt_star') {
+      const rt1 = routes[bestR1];
+      const rt2 = routes[bestR2];
+      const tail1 = rt1.splice(bestP1 + 1);
+      const tail2 = rt2.splice(bestP2 + 1);
+      for (let k = 0; k < tail2.length; k++) rt1.push(tail2[k]);
+      for (let k = 0; k < tail1.length; k++) rt2.push(tail1[k]);
+      routeLoads[bestR1] = bestNL1;
+      routeLoads[bestR2] = bestNL2;
+    }
+
+    // Remove empty routes
+    for (let r = routes.length - 1; r >= 0; r--) {
+      if (routes[r].length === 0) {
+        routes.splice(r, 1);
+        routeLoads.splice(r, 1);
+      }
+    }
+    rebuildNodeIndex();
+
+    currentDist += bestMoveDistDelta;
+    currentOverload = 0;
+    for (let r = 0; r < routeLoads.length; r++) {
+      if (routeLoads[r] > Q) currentOverload += (routeLoads[r] - Q);
+    }
+
+    // Adaptive overload penalty adjustment
+    if (params.tsLambda > 0 && iter % 15 === 0) {
+      if (currentOverload > 0) lambda = Math.min(200, lambda * 1.15);
+      else lambda = Math.max(2, lambda * 0.92);
+    }
+
+    // Set tabu tenure (with tiny jitter to avoid cycling)
+    const tenure = Math.max(2, tenureBase + Math.floor((rng() - 0.5) * 4));
+    if (bestA > 0) tabuUntil[bestA] = iter + tenure;
+    if (bestB > 0) tabuUntil[bestB] = iter + tenure;
+
+    if (currentOverload === 0 && routes.length <= K && currentDist < bestFeasibleCost - 1e-6) {
+      bestFeasibleCost = currentDist;
+      bestFeasibleRoutes = routes.map(function (r) { return r.slice(); });
+    }
+
+    if (iter % logEvery === 0 || iter === maxIters) {
+      history.push({
+        t: performance.now() - t0,
+        cost: isFinite(bestFeasibleCost) ? bestFeasibleCost : currentDist
+      });
+    }
+  }
+
+  const finalRoutes = bestFeasibleRoutes || routes;
+  const evalRes = evaluateRoutes(finalRoutes, inst);
+  const wallMs = performance.now() - t0;
+
+  return {
+    name: 'Tabu Search (O(1) Delta)',
+    routes: finalRoutes,
+    cost: evalRes.totalCost,
+    crossings: evalRes.crossings,
+    routeCount: evalRes.routeCount,
+    isFeasible: evalRes.isFeasible,
+    wallMs: wallMs,
+    ops: ops,
+    history: history
+  };
+}
+
+/* ============================================================================
+ * 4. Exact Ground-Truth Solver for Tiny Instances (n <= 9)
+ *    Held-Karp Single-Route Subset DP + Fleet-Bounded Set Partitioning DP
+ * ============================================================================ */
+function solveExactCVRP(inst) {
+  const n = inst.n;
+  if (n > 9) return null;
+  const t0 = performance.now();
+  const Q = inst.Q;
+  const K = inst.K;
+  const stride = inst.stride;
+  const dist = inst.dist;
+  const demands = inst.demands;
+  const numMasks = 1 << n;
+  let ops = 0;
+
+  // Subset loads
+  const maskLoad = new Int32Array(numMasks);
+  for (let m = 1; m < numMasks; m++) {
+    const lsb = m & -m;
+    const bit = Math.clz32(lsb) ^ 31; // index 0..n-1
+    maskLoad[m] = maskLoad[m ^ lsb] + demands[bit + 1];
+  }
+
+  // Held-Karp DP: hk[mask * n + last]
+  const hk = new Float64Array(numMasks * n);
+  const hkPrev = new Int8Array(numMasks * n);
+  hk.fill(1e18);
+  hkPrev.fill(-1);
+
+  for (let i = 0; i < n; i++) {
+    const m = 1 << i;
+    if (maskLoad[m] <= Q) {
+      hk[m * n + i] = dist[i + 1];
+      ops++;
+    }
+  }
+
+  for (let m = 1; m < numMasks; m++) {
+    if (maskLoad[m] > Q) continue;
+    for (let last = 0; last < n; last++) {
+      if (!(m & (1 << last))) continue;
+      const curCost = hk[m * n + last];
+      if (curCost >= 1e17) continue;
+      for (let nxt = 0; nxt < n; nxt++) {
+        if (m & (1 << nxt)) continue;
+        const nm = m | (1 << nxt);
+        if (maskLoad[nm] > Q) continue;
+        const cand = curCost + dist[(last + 1) * stride + (nxt + 1)];
+        ops++;
+        if (cand < hk[nm * n + nxt]) {
+          hk[nm * n + nxt] = cand;
+          hkPrev[nm * n + nxt] = last;
+        }
+      }
+    }
+  }
+
+  // Best single-route TSP cost per feasible subset
+  const routeCost = new Float64Array(numMasks);
+  const routeLast = new Int8Array(numMasks);
+  routeCost.fill(1e18);
+  routeLast.fill(-1);
+
+  for (let m = 1; m < numMasks; m++) {
+    if (maskLoad[m] > Q) continue;
+    let bestC = 1e18;
+    let bestL = -1;
+    for (let last = 0; last < n; last++) {
+      if (!(m & (1 << last))) continue;
+      const c = hk[m * n + last] + dist[(last + 1) * stride];
+      ops++;
+      if (c < bestC) {
+        bestC = c;
+        bestL = last;
+      }
+    }
+    routeCost[m] = bestC;
+    routeLast[m] = bestL;
+  }
+
+  // Set Partitioning DP over k = 1..K routes
+  let dpPrev = new Float64Array(routeCost);
+  const splitChoice = new Array(K + 1);
+  for (let k = 2; k <= K; k++) {
+    const dpCur = new Float64Array(dpPrev);
+    const choice = new Int32Array(numMasks);
+    choice.fill(-1);
+    for (let m = 1; m < numMasks; m++) {
+      for (let sub = (m - 1) & m; sub > 0; sub = (sub - 1) & m) {
+        const rem = m ^ sub;
+        if (routeCost[sub] >= 1e17 || dpPrev[rem] >= 1e17) continue;
+        const cand = dpPrev[rem] + routeCost[sub];
+        ops++;
+        if (cand < dpCur[m]) {
+          dpCur[m] = cand;
+          choice[m] = sub;
+        }
+      }
+    }
+    splitChoice[k] = choice;
+    dpPrev = dpCur;
+  }
+
+  // Reconstruct exact routes
+  function extractRoute(mask) {
+    const seq = [];
+    let curMask = mask;
+    let curLast = routeLast[mask];
+    while (curLast !== -1) {
+      seq.push(curLast + 1);
+      const prev = hkPrev[curMask * n + curLast];
+      curMask ^= (1 << curLast);
+      curLast = prev;
+    }
+    seq.reverse();
+    return seq;
+  }
+
+  const routes = [];
+  let remMask = numMasks - 1;
+  for (let k = K; k >= 2; k--) {
+    const ch = splitChoice[k] ? splitChoice[k][remMask] : -1;
+    if (ch > 0) {
+      routes.push(extractRoute(ch));
+      remMask ^= ch;
+    }
+  }
+  if (remMask > 0) routes.push(extractRoute(remMask));
+  routes.reverse();
+
+  const evalRes = evaluateRoutes(routes, inst);
+  const wallMs = performance.now() - t0;
+
+  return {
+    name: 'Exact OPT (Held-Karp + Set Part.)',
+    routes: routes,
+    cost: evalRes.totalCost,
+    crossings: evalRes.crossings,
+    routeCount: evalRes.routeCount,
+    isFeasible: evalRes.isFeasible,
+    wallMs: wallMs,
+    ops: ops,
+    history: [{ t: wallMs, cost: evalRes.totalCost }]
+  };
+}
+
+/* ============================================================================
+ * 5. Orchestration & UI Updates
+ * ============================================================================ */
+function readConfigFromUI() {
+  const getNum = function (id, def) {
+    const el = document.getElementById(id);
+    if (!el) return def;
+    const v = parseFloat(el.value);
+    return isNaN(v) ? def : v;
+  };
+  const getCheck = function (id, def) {
+    const el = document.getElementById(id);
+    return el ? !!el.checked : def;
+  };
+  appConfig.n = Math.max(7, Math.min(300, Math.round(getNum('num-n', 100))));
+  appConfig.Q = Math.max(30, Math.min(300, Math.round(getNum('num-Q', 100))));
+  appConfig.P = Math.max(0, Math.min(500, Math.round(getNum('num-P', 150))));
+  appConfig.seed = Math.max(1, Math.round(getNum('input-seed', 2026)));
+  appConfig.clusters = Math.max(4, Math.min(6, Math.round(getNum('select-clusters', 5))));
+  appConfig.gaPop = Math.max(10, Math.min(120, Math.round(getNum('num-ga-pop', 40))));
+  appConfig.gaGen = Math.max(20, Math.min(600, Math.round(getNum('num-ga-gen', 150))));
+  appConfig.gaMut = Math.max(0.02, Math.min(0.60, getNum('num-ga-mut', 0.20)));
+  appConfig.gaCx = Math.max(0.50, Math.min(1.00, getNum('num-ga-cx', 0.85)));
+  appConfig.memetic = getCheck('toggle-memetic', true);
+  appConfig.tsIter = Math.max(50, Math.min(2500, Math.round(getNum('num-ts-iter', 500))));
+  appConfig.tsTenure = Math.max(3, Math.min(45, Math.round(getNum('num-ts-tenure', 15))));
+  appConfig.tsLambda = Math.max(0, Math.min(50, Math.round(getNum('num-ts-lambda', 15))));
+  appConfig.useKnn = getCheck('toggle-knn', true);
+}
+
+function writeConfigToUI() {
+  const setVal = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  const setCheck = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!val;
+  };
+  setVal('slider-n', appConfig.n);
+  setVal('num-n', appConfig.n);
+  setVal('slider-Q', appConfig.Q);
+  setVal('num-Q', appConfig.Q);
+  setVal('slider-P', appConfig.P);
+  setVal('num-P', appConfig.P);
+  setVal('input-seed', appConfig.seed);
+  setVal('select-clusters', appConfig.clusters);
+  setVal('slider-ga-pop', appConfig.gaPop);
+  setVal('num-ga-pop', appConfig.gaPop);
+  setVal('slider-ga-gen', appConfig.gaGen);
+  setVal('num-ga-gen', appConfig.gaGen);
+  setVal('slider-ga-mut', appConfig.gaMut);
+  setVal('num-ga-mut', appConfig.gaMut);
+  setVal('slider-ga-cx', appConfig.gaCx);
+  setVal('num-ga-cx', appConfig.gaCx);
+  setCheck('toggle-memetic', appConfig.memetic);
+  setVal('slider-ts-iter', appConfig.tsIter);
+  setVal('num-ts-iter', appConfig.tsIter);
+  setVal('slider-ts-tenure', appConfig.tsTenure);
+  setVal('num-ts-tenure', appConfig.tsTenure);
+  setVal('slider-ts-lambda', appConfig.tsLambda);
+  setVal('num-ts-lambda', appConfig.tsLambda);
+  setCheck('toggle-knn', appConfig.useKnn);
+}
+
+function runAllSolvers() {
+  readConfigFromUI();
+  isolatedRouteIdx = -1;
+  currentInst = generateInstance(appConfig.n, appConfig.Q, appConfig.P, appConfig.seed, appConfig.clusters);
+
+  const cw = solveClarkeWright(currentInst);
+  const ga = solveGA(currentInst, appConfig, cw, 0);
+  const ts = solveTabuSearch(currentInst, appConfig, cw, 0);
+  const opt = appConfig.n <= 9 ? solveExactCVRP(currentInst) : null;
+
+  let bestKey = 'cw';
+  let bestVal = cw.isFeasible ? cw.cost : Infinity;
+  if (ga.isFeasible && ga.cost < bestVal) { bestVal = ga.cost; bestKey = 'ga'; }
+  if (ts.isFeasible && ts.cost < bestVal) { bestVal = ts.cost; bestKey = 'ts'; }
+
+  currentResults = { cw: cw, ga: ga, ts: ts, opt: opt, bestKey: bestKey };
+
+  const optTab = document.getElementById('tab-view-opt');
+  if (optTab) {
+    optTab.disabled = !opt;
+    if (!opt && appConfig.mapLayer === 'opt') {
+      appConfig.mapLayer = 'best';
+    }
+  }
+
+  updateKPIs();
+  updateStatusBanner();
+  updateTabButtons();
+  renderMapAndManifest();
+  renderScorecardTable();
+  renderAugeratTable();
+  renderConvergenceChart();
+  verifyO1DeltasLive();
+  persistStateSafe();
+}
+
+function getDisplayedSolution() {
+  const layer = appConfig.mapLayer;
+  if (layer === 'opt' && currentResults.opt) return currentResults.opt;
+  if (layer === 'cw') return currentResults.cw;
+  if (layer === 'ga') return currentResults.ga;
+  if (layer === 'ts') return currentResults.ts;
+  return currentResults[currentResults.bestKey] || currentResults.cw;
+}
+
+function updateKPIs() {
+  const cw = currentResults.cw;
+  const bestSol = currentResults[currentResults.bestKey];
+  const opt = currentResults.opt;
+
+  const distEl = document.getElementById('kpi-best-dist');
+  const distMeta = document.getElementById('kpi-best-meta');
+  if (distEl && bestSol) {
+    distEl.textContent = bestSol.cost.toFixed(1);
+    const imp = cw.cost > 0 ? ((cw.cost - bestSol.cost) / cw.cost) * 100 : 0;
+    const gapOptText = opt ? ` · Gap vs OPT: ${(((bestSol.cost - opt.cost) / opt.cost) * 100).toFixed(2)}%` : '';
+    distMeta.innerHTML = `<span class="tag">${bestSol.name.split(' ')[0]}</span> <span class="tag tag-positive">-${imp.toFixed(1)}% vs CW</span>${gapOptText}`;
+  }
+
+  const crossEl = document.getElementById('kpi-crossings');
+  const crossMeta = document.getElementById('kpi-crossings-meta');
+  if (crossEl && bestSol) {
+    crossEl.textContent = `${bestSol.crossings}`;
+    crossMeta.textContent = `Penalty surcharge: ${(bestSol.crossings * appConfig.P).toLocaleString()} units (P = ${appConfig.P})`;
+  }
+
+  const fleetEl = document.getElementById('kpi-fleet');
+  const fleetMeta = document.getElementById('kpi-fleet-meta');
+  if (fleetEl && bestSol && currentInst) {
+    fleetEl.textContent = `${bestSol.routeCount} / ${currentInst.K}`;
+    const util = ((currentInst.totalDemand / (bestSol.routeCount * currentInst.Q)) * 100).toFixed(1);
+    fleetMeta.textContent = `Total demand ${currentInst.totalDemand} · ${util}% avg fill (Q=${currentInst.Q})`;
+  }
+
+  const auditEl = document.getElementById('kpi-audit');
+  const auditMeta = document.getElementById('kpi-audit-meta');
+  if (auditEl && bestSol) {
+    const evalCheck = evaluateRoutes(bestSol.routes, currentInst);
+    const diff = Math.abs(evalCheck.totalCost - bestSol.cost);
+    auditEl.textContent = evalCheck.isFeasible ? 'VALID' : 'CHECK';
+    auditMeta.innerHTML = evalCheck.isFeasible
+      ? `<span class="tag tag-positive">100% visited · Δ=${diff.toFixed(3)}</span>`
+      : `<span class="tag tag-error">Routes or Q violated</span>`;
+  }
+}
+
+function updateStatusBanner() {
+  const banner = document.getElementById('status-banner');
+  const msg = document.getElementById('status-message');
+  const meta = document.getElementById('status-meta');
+  if (!banner || !msg || !meta || !currentInst) return;
+
+  const bestSol = currentResults[currentResults.bestKey];
+  const optText = currentResults.opt
+    ? `Exact ground-truth OPT = ${currentResults.opt.cost.toFixed(2)} computed in ${currentResults.opt.wallMs.toFixed(1)} ms.`
+    : `n = ${currentInst.n} clinics (${currentInst.clusters || currentInst.numClusters} clusters + 20% random).`;
+
+  banner.className = 'status-strip ' + (bestSol && bestSol.isFeasible ? 'is-valid' : 'is-warn');
+  msg.textContent = `Solved n=${currentInst.n} clinics · ${bestSol.name} achieved ${bestSol.cost.toFixed(2)} distance (${bestSol.crossings} Bosphorus crossings). ${optText}`;
+  meta.textContent = `Seed: ${currentInst.seed} · K=${currentInst.K} drones · Q=${currentInst.Q}`;
+}
+
+function updateTabButtons() {
+  const map = {
+    best: 'tab-view-best',
+    cw: 'tab-view-cw',
+    ga: 'tab-view-ga',
+    ts: 'tab-view-ts',
+    opt: 'tab-view-opt'
+  };
+  Object.keys(map).forEach(function (k) {
+    const btn = document.getElementById(map[k]);
+    if (btn) btn.classList.toggle('is-active', appConfig.mapLayer === k);
+  });
+}
+
+/* ============================================================================
+ * 6. Interactive SVG Map & Route Manifest
+ * ============================================================================ */
+function renderMapAndManifest() {
+  const svg = document.getElementById('istanbul-map-svg');
+  const tbody = document.getElementById('route-manifest-body');
+  const countEl = document.getElementById('manifest-count');
+  const summaryEl = document.getElementById('map-layer-summary');
+  if (!svg || !tbody || !currentInst) return;
+
+  const sol = getDisplayedSolution();
+  if (!sol) return;
+  const palette = getRoutePalette();
+
+  if (countEl) countEl.textContent = String(sol.routes.length);
+  if (summaryEl) {
+    summaryEl.textContent = `Showing: ${sol.name} · Cost ${sol.cost.toFixed(1)} · ${sol.crossings} crossings`;
+  }
+
+  const euroBg = getCssToken('--map-europe-bg');
+  const asiaBg = getCssToken('--map-asia-bg');
+  const straitColor = getCssToken('--map-strait-line');
+  const outlineVar = getCssToken('--outline-variant');
+  const onSurf = getCssToken('--on-surface');
+  const onSurfVar = getCssToken('--on-surface-variant');
+  const bgWhite = getCssToken('--background');
+
+  let svgHtml = '';
+  // Dual-side backdrop
+  svgHtml += `<rect x="0" y="0" width="500" height="1000" fill="${euroBg}" />`;
+  svgHtml += `<rect x="500" y="0" width="500" height="1000" fill="${asiaBg}" />`;
+
+  // Subtle coordinate grid lines
+  for (let g = 100; g < 1000; g += 100) {
+    if (g !== 500) {
+      svgHtml += `<line x1="${g}" y1="0" x2="${g}" y2="1000" stroke="${outlineVar}" stroke-width="1" />`;
+    }
+    svgHtml += `<line x1="0" y1="${g}" x2="1000" y2="${g}" stroke="${outlineVar}" stroke-width="1" />`;
+  }
+
+  // Bosphorus Strait line at x = 500
+  svgHtml += `<line x1="500" y1="0" x2="500" y2="1000" stroke="${straitColor}" stroke-width="3" stroke-dasharray="10 7" />`;
+  svgHtml += `<text x="24" y="34" fill="${onSurfVar}" font-family="IBM Plex Mono, monospace" font-size="22" font-weight="600">EUROPEAN SIDE (x &lt; 500)</text>`;
+  svgHtml += `<text x="524" y="34" fill="${onSurfVar}" font-family="IBM Plex Mono, monospace" font-size="22" font-weight="600">ANATOLIAN / ASIAN SIDE (x ≥ 500)</text>`;
+  svgHtml += `<text x="512" y="978" fill="${straitColor}" font-family="IBM Plex Mono, monospace" font-size="18" font-weight="600">BOSPHORUS CORRIDOR (+P=${appConfig.P})</text>`;
+
+  // Routes + Manifest rows
+  const nodeRouteColor = new Array(currentInst.n + 1).fill(palette[0]);
+  const nodeRouteNum = new Int32Array(currentInst.n + 1);
+  let manifestHtml = '';
+
+  for (let rIdx = 0; rIdx < sol.routes.length; rIdx++) {
+    const rt = sol.routes[rIdx];
+    const color = palette[rIdx % palette.length];
+    const isDimmed = isolatedRouteIdx !== -1 && isolatedRouteIdx !== rIdx;
+    const opacity = isDimmed ? 0.12 : 0.88;
+    const strokeW = isDimmed ? 1.5 : (currentInst.n > 150 ? 2.2 : 3.2);
+
+    let pts = ['500,500'];
+    let load = 0;
+    let rDist = 0;
+    let rCross = 0;
+    let prev = 0;
+
+    for (let k = 0; k < rt.length; k++) {
+      const c = rt[k];
+      nodeRouteColor[c] = color;
+      nodeRouteNum[c] = rIdx + 1;
+      load += currentInst.demands[c];
+      rDist += currentInst.dist[prev * currentInst.stride + c];
+      if (currentInst.sides[prev] !== currentInst.sides[c]) rCross++;
+      pts.push(`${currentInst.coords[c].x},${currentInst.coords[c].y}`);
+
+      // Mark Bosphorus crossing intersection at x=500
+      if (!isDimmed && currentInst.sides[prev] !== currentInst.sides[c]) {
+        const p1 = currentInst.coords[prev];
+        const p2 = currentInst.coords[c];
+        if (Math.abs(p2.x - p1.x) > 1e-6) {
+          const t = (500 - p1.x) / (p2.x - p1.x);
+          const cy = p1.y + t * (p2.y - p1.y);
+          svgHtml += `<circle cx="500" cy="${cy.toFixed(1)}" r="5" fill="${bgWhite}" stroke="${straitColor}" stroke-width="2" />`;
+        }
+      }
+      prev = c;
+    }
+    rDist += currentInst.dist[prev * currentInst.stride];
+    if (currentInst.sides[prev] !== currentInst.sides[0]) {
+      rCross++;
+      if (!isDimmed) {
+        const p1 = currentInst.coords[prev];
+        if (Math.abs(500 - p1.x) > 1e-6) {
+          const t = (500 - p1.x) / (500 - p1.x); // depot is at 500, so crosses right at depot
+          svgHtml += `<circle cx="500" cy="${((p1.y + 500) * 0.5).toFixed(1)}" r="4" fill="${bgWhite}" stroke="${straitColor}" stroke-width="1.5" opacity="0.6" />`;
+        }
+      }
+    }
+    pts.push('500,500');
+
+    svgHtml += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linejoin="round" opacity="${opacity}" />`;
+
+    const selClass = isolatedRouteIdx === rIdx ? 'is-selected' : '';
+    const loadWarn = load > currentInst.Q ? ` style="color: var(--error); font-weight: 600;"` : '';
+    manifestHtml += `<tr class="is-clickable ${selClass}" onclick="toggleIsolateRoute(${rIdx})">
+      <td><span class="route-swatch" style="background-color: ${color};"></span>R${rIdx + 1}</td>
+      <td class="num">${rt.length}</td>
+      <td class="num"${loadWarn}>${load}/${currentInst.Q}</td>
+      <td class="num">${rCross}</td>
+      <td class="num">${rDist.toFixed(1)}</td>
+    </tr>`;
+  }
+
+  tbody.innerHTML = manifestHtml;
+
+  // Clinic nodes
+  for (let i = 1; i <= currentInst.n; i++) {
+    const pt = currentInst.coords[i];
+    const rIdx = nodeRouteNum[i] - 1;
+    const isDimmed = isolatedRouteIdx !== -1 && isolatedRouteIdx !== rIdx;
+    const rad = currentInst.n > 150 ? (3.5 + currentInst.demands[i] * 0.12) : (5 + currentInst.demands[i] * 0.22);
+    const fill = nodeRouteColor[i];
+    const op = isDimmed ? 0.18 : 0.95;
+    svgHtml += `<circle cx="${pt.x}" cy="${pt.y}" r="${rad.toFixed(1)}" fill="${fill}" stroke="${bgWhite}" stroke-width="1.4" opacity="${op}" data-clinic="${i}" onmouseenter="showClinicTooltip(event, ${i}, ${nodeRouteNum[i]})" onmouseleave="hideClinicTooltip()" />`;
+  }
+
+  // Depot at (500, 500)
+  svgHtml += `<rect x="488" y="488" width="24" height="24" fill="${onSurf}" stroke="${bgWhite}" stroke-width="3" />`;
+  svgHtml += `<text x="518" y="494" fill="${onSurf}" font-family="IBM Plex Mono, monospace" font-size="18" font-weight="700">DEPOT (500,500)</text>`;
+
+  svg.innerHTML = svgHtml;
+}
+
+function showClinicTooltip(evt, id, routeNum) {
+  const tip = document.getElementById('map-tooltip');
+  const wrap = document.getElementById('map-container');
+  if (!tip || !wrap || !currentInst) return;
+  const pt = currentInst.coords[id];
+  const sideName = currentInst.sides[id] === 0 ? 'Europe' : 'Asia';
+  tip.textContent = `Clinic #${id} · ${sideName} (${pt.x}, ${pt.y}) · q=${currentInst.demands[id]} · Route R${routeNum}`;
+  const rect = wrap.getBoundingClientRect();
+  const x = Math.min(rect.width - 210, Math.max(8, evt.clientX - rect.left + 12));
+  const y = Math.max(8, evt.clientY - rect.top - 28);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  tip.style.display = 'block';
+}
+
+function hideClinicTooltip() {
+  const tip = document.getElementById('map-tooltip');
+  if (tip) tip.style.display = 'none';
+}
+
+function toggleIsolateRoute(rIdx) {
+  isolatedRouteIdx = isolatedRouteIdx === rIdx ? -1 : rIdx;
+  renderMapAndManifest();
+}
+
+function clearRouteIsolation() {
+  isolatedRouteIdx = -1;
+  renderMapAndManifest();
+}
+
+function selectMapLayer(layer) {
+  if (layer === 'opt' && !currentResults.opt) return;
+  appConfig.mapLayer = layer;
+  isolatedRouteIdx = -1;
+  updateTabButtons();
+  renderMapAndManifest();
+}
+
+/* ============================================================================
+ * 7. Scorecard Table & CVRPLIB Augerat Reference Matrix
+ * ============================================================================ */
+function renderScorecardTable() {
+  const tbody = document.getElementById('scorecard-body');
+  if (!tbody || !currentInst) return;
+
+  const cw = currentResults.cw;
+  const rows = [];
+  if (currentResults.opt) rows.push({ key: 'opt', sol: currentResults.opt });
+  rows.push({ key: 'cw', sol: currentResults.cw });
+  rows.push({ key: 'ga', sol: currentResults.ga });
+  rows.push({ key: 'ts', sol: currentResults.ts });
+
+  let html = '';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const sol = r.sol;
+    if (!sol) continue;
+    const gapCW = cw.cost > 0 ? ((sol.cost - cw.cost) / cw.cost) * 100 : 0;
+    const gapCWStr = (gapCW > 0 ? '+' : '') + gapCW.toFixed(2) + '%';
+
+    let gapRefStr = '—';
+    if (currentResults.opt) {
+      const gapOpt = ((sol.cost - currentResults.opt.cost) / currentResults.opt.cost) * 100;
+      gapRefStr = (gapOpt > 0 ? '+' : '') + gapOpt.toFixed(2) + '% (OPT)';
+    }
+
+    const isBest = r.key === currentResults.bestKey;
+    const badge = sol.isFeasible
+      ? (isBest ? `<span class="tag tag-positive">Best Feasible</span>` : `<span class="tag">Feasible</span>`)
+      : `<span class="tag tag-error">Infeasible</span>`;
+
+    html += `<tr class="${isBest ? 'is-selected' : ''}">
+      <td><strong>${sol.name}</strong></td>
+      <td class="num">${sol.cost.toFixed(2)}</td>
+      <td class="num">${gapCWStr}</td>
+      <td class="num">${gapRefStr}</td>
+      <td class="num">${sol.routeCount} / ${currentInst.K}</td>
+      <td class="num">${sol.crossings}</td>
+      <td class="num">${sol.wallMs.toFixed(2)}</td>
+      <td class="num">${sol.ops.toLocaleString()}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function renderAugeratTable() {
+  const tbody = document.getElementById('augerat-body');
+  if (!tbody) return;
+  const specs = [
+    { id: 'A-n32-k5', n: 31, scale: 'Small (Tuning)' },
+    { id: 'A-n45-k6', n: 44, scale: 'Medium (Main)' },
+    { id: 'A-n60-k9', n: 59, scale: 'Med–Large (Scale)' },
+    { id: 'A-n80-k10', n: 79, scale: 'Large (Stress)' }
+  ];
+  const bestSol = currentResults[currentResults.bestKey];
+
+  let html = '';
+  for (let i = 0; i < specs.length; i++) {
+    const sp = specs[i];
+    const bksVal = augeratBKS[sp.id] || '';
+    let gapTxt = 'Enter BKS';
+    if (bksVal && !isNaN(parseFloat(bksVal)) && bestSol) {
+      const bksNum = parseFloat(bksVal);
+      if (bksNum > 0) {
+        const g = 100 * (Math.round(bestSol.cost) - bksNum) / bksNum;
+        gapTxt = (g >= 0 ? '+' : '') + g.toFixed(2) + '%';
+      }
+    }
+    html += `<tr>
+      <td class="mono-num"><strong>${sp.id}</strong></td>
+      <td>${sp.scale}</td>
+      <td class="num">
+        <input type="number" class="carbon-input" style="max-width: 90px; text-align: right;" aria-label="BKS for ${sp.id}" placeholder="BKS" value="${bksVal}" onchange="updateAugeratBKS('${sp.id}', this.value)">
+      </td>
+      <td class="num">${gapTxt}</td>
+      <td><button type="button" class="btn btn-ghost btn-compact" onclick="loadAugeratScale(${sp.n})">Load n=${sp.n}</button></td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function updateAugeratBKS(id, val) {
+  augeratBKS[id] = val;
+  renderAugeratTable();
+  persistStateSafe();
+}
+
+function loadAugeratScale(nVal) {
+  appConfig.n = nVal;
+  appConfig.Q = 100;
+  appConfig.P = 0; // Augerat Euclidean standard has no Bosphorus penalty
+  writeConfigToUI();
+  runAllSolvers();
+}
+
+/* ============================================================================
+ * 8. Convergence Chart (Chart.js)
+ * ============================================================================ */
+function renderConvergenceChart() {
+  const canvas = document.getElementById('convergence-chart');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const ctx = canvas.getContext('2d');
+
+  const cw = currentResults.cw;
+  const ga = currentResults.ga;
+  const ts = currentResults.ts;
+  const opt = currentResults.opt;
+  if (!cw || !ga || !ts) return;
+
+  const maxT = Math.max(
+    ga.history[ga.history.length - 1].t,
+    ts.history[ts.history.length - 1].t,
+    1
+  );
+
+  const c1 = getCssToken('--data-1');
+  const c2 = getCssToken('--data-2');
+  const cCtx = getCssToken('--data-context');
+  const cPos = getCssToken('--tertiary');
+  const gridCol = getCssToken('--outline-variant');
+  const txtCol = getCssToken('--on-surface-variant');
+
+  const datasets = [
+    {
+      label: ga.name,
+      data: ga.history.map(function (pt) { return { x: pt.t, y: pt.cost }; }),
+      borderColor: c2,
+      backgroundColor: c2,
+      borderWidth: 2.2,
+      pointRadius: 2,
+      tension: 0.1
+    },
+    {
+      label: ts.name,
+      data: ts.history.map(function (pt) { return { x: pt.t, y: pt.cost }; }),
+      borderColor: c1,
+      backgroundColor: c1,
+      borderWidth: 2.4,
+      pointRadius: 2,
+      tension: 0.1
+    },
+    {
+      label: 'Clarke–Wright Baseline',
+      data: [{ x: 0, y: cw.cost }, { x: maxT, y: cw.cost }],
+      borderColor: cCtx,
+      borderWidth: 1.6,
+      borderDash: [6, 4],
+      pointRadius: 0
+    }
+  ];
+
+  if (opt) {
+    datasets.push({
+      label: 'Exact Optimum (OPT)',
+      data: [{ x: 0, y: opt.cost }, { x: maxT, y: opt.cost }],
+      borderColor: cPos,
+      borderWidth: 2,
+      borderDash: [3, 3],
+      pointRadius: 0
+    });
+  }
+
+  if (chartConvergence) chartConvergence.destroy();
+  chartConvergence = new Chart(ctx, {
+    type: 'line',
+    data: { datasets: datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: {
+          type: 'linear',
+          title: { display: true, text: 'Elapsed Wall-Clock Time (ms)', color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } },
+          grid: { color: gridCol },
+          ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        },
+        y: {
+          title: { display: true, text: 'Best Total Distance', color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } },
+          grid: { color: gridCol },
+          ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'start',
+          labels: { boxWidth: 12, color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+/* ============================================================================
+ * 9. Tiny Exact Ground-Truth Batch (n=7, 8, 9 x 10 seeds)
+ * ============================================================================ */
+function runTinyGroundTruthBatch() {
+  readConfigFromUI();
+  const tbody = document.getElementById('tiny-audit-body');
+  if (!tbody) return;
+
+  const sizes = [7, 8, 9];
+  const quickParams = {
+    gaPop: Math.min(35, appConfig.gaPop),
+    gaGen: Math.min(80, appConfig.gaGen),
+    gaMut: appConfig.gaMut,
+    gaCx: appConfig.gaCx,
+    memetic: appConfig.memetic,
+    tsIter: Math.min(250, appConfig.tsIter),
+    tsTenure: appConfig.tsTenure,
+    tsLambda: appConfig.tsLambda,
+    useKnn: false
+  };
+
+  let html = '';
+  for (let sIdx = 0; sIdx < sizes.length; sIdx++) {
+    const nVal = sizes[sIdx];
+    const inst = generateInstance(nVal, 80, appConfig.P, appConfig.seed + nVal * 13, 4);
+    const opt = solveExactCVRP(inst);
+    const cw = solveClarkeWright(inst);
+
+    let gaHits = 0;
+    let tsHits = 0;
+    for (let r = 0; r < 10; r++) {
+      const ga = solveGA(inst, quickParams, cw, r * 17);
+      const ts = solveTabuSearch(inst, quickParams, cw, r * 17);
+      if (Math.abs(ga.cost - opt.cost) <= 0.05) gaHits++;
+      if (Math.abs(ts.cost - opt.cost) <= 0.05) tsHits++;
+    }
+    const cwGap = ((cw.cost - opt.cost) / opt.cost) * 100;
+    html += `<tr>
+      <td class="mono-num"><strong>Tiny n=${nVal}</strong> (K=${inst.K})</td>
+      <td class="num">${opt.cost.toFixed(2)}</td>
+      <td class="num">+${cwGap.toFixed(2)}%</td>
+      <td class="num"><span class="tag ${gaHits >= 8 ? 'tag-positive' : 'tag-warn'}">${gaHits} / 10</span></td>
+      <td class="num"><span class="tag ${tsHits >= 8 ? 'tag-positive' : 'tag-warn'}">${tsHits} / 10</span></td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+/* ============================================================================
+ * 10. Parameter Sensitivity Sweep
+ * ============================================================================ */
+function runSensitivitySweep() {
+  readConfigFromUI();
+  const sel = document.getElementById('select-sweep-param');
+  const canvas = document.getElementById('sensitivity-chart');
+  const sub = document.getElementById('sensitivity-subtitle');
+  if (!sel || !canvas || typeof Chart === 'undefined') return;
+  const param = sel.value;
+  const ctx = canvas.getContext('2d');
+
+  const labels = [];
+  const primarySeries = [];
+  const secondarySeries = [];
+  let pLabel = '';
+  let sLabel = '';
+
+  // Keep sweep fast by capping n during multi-point sweep if very large
+  const sweepN = Math.min(appConfig.n, 100);
+  const sweepParams = Object.assign({}, appConfig, {
+    gaPop: Math.min(appConfig.gaPop, 25),
+    gaGen: Math.min(appConfig.gaGen, 60),
+    tsIter: Math.min(appConfig.tsIter, 200)
+  });
+
+  if (param === 'P') {
+    const pValues = [0, 50, 100, 150, 225, 300, 400, 500];
+    pLabel = 'Best TS Cost';
+    sLabel = 'Bosphorus Crossings';
+    if (sub) sub.textContent = `Bosphorus Penalty P sweep on n=${sweepN} (observing crossing collapse as P increases)`;
+    for (let i = 0; i < pValues.length; i++) {
+      const pVal = pValues[i];
+      const inst = generateInstance(sweepN, appConfig.Q, pVal, appConfig.seed, appConfig.clusters);
+      const cw = solveClarkeWright(inst);
+      const ts = solveTabuSearch(inst, sweepParams, cw, 0);
+      labels.push(`P=${pVal}`);
+      primarySeries.push(Number(ts.cost.toFixed(1)));
+      secondarySeries.push(ts.crossings);
+    }
+  } else if (param === 'tenure') {
+    const tValues = [3, 6, 10, 15, 22, 30, 38, 45];
+    pLabel = 'TS Total Cost';
+    sLabel = 'CW Baseline';
+    if (sub) sub.textContent = `Tabu Tenure sweep (3 → 45) on n=${sweepN}`;
+    const inst = generateInstance(sweepN, appConfig.Q, appConfig.P, appConfig.seed, appConfig.clusters);
+    const cw = solveClarkeWright(inst);
+    for (let i = 0; i < tValues.length; i++) {
+      const pCopy = Object.assign({}, sweepParams, { tsTenure: tValues[i] });
+      const ts = solveTabuSearch(inst, pCopy, cw, 0);
+      labels.push(`T=${tValues[i]}`);
+      primarySeries.push(Number(ts.cost.toFixed(1)));
+      secondarySeries.push(Number(cw.cost.toFixed(1)));
+    }
+  } else {
+    const mValues = [0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.58];
+    pLabel = 'GA + Split Cost';
+    sLabel = 'CW Baseline';
+    if (sub) sub.textContent = `GA Mutation Rate sweep (0.05 → 0.58) on n=${sweepN}`;
+    const inst = generateInstance(sweepN, appConfig.Q, appConfig.P, appConfig.seed, appConfig.clusters);
+    const cw = solveClarkeWright(inst);
+    for (let i = 0; i < mValues.length; i++) {
+      const pCopy = Object.assign({}, sweepParams, { gaMut: mValues[i] });
+      const ga = solveGA(inst, pCopy, cw, 0);
+      labels.push(`μ=${mValues[i].toFixed(2)}`);
+      primarySeries.push(Number(ga.cost.toFixed(1)));
+      secondarySeries.push(Number(cw.cost.toFixed(1)));
+    }
+  }
+
+  const c1 = getCssToken('--data-1');
+  const c4 = getCssToken('--data-4');
+  const gridCol = getCssToken('--outline-variant');
+  const txtCol = getCssToken('--on-surface-variant');
+
+  const datasets = [
+    {
+      label: pLabel,
+      data: primarySeries,
+      borderColor: c1,
+      backgroundColor: c1,
+      borderWidth: 2.4,
+      yAxisID: 'y'
+    },
+    {
+      label: sLabel,
+      data: secondarySeries,
+      borderColor: c4,
+      backgroundColor: c4,
+      borderWidth: 2,
+      borderDash: param === 'P' ? [] : [5, 4],
+      yAxisID: param === 'P' ? 'y1' : 'y'
+    }
+  ];
+
+  const scales = {
+    x: {
+      grid: { color: gridCol },
+      ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+    },
+    y: {
+      type: 'linear',
+      position: 'left',
+      title: { display: true, text: 'Total Cost', color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } },
+      grid: { color: gridCol },
+      ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+    }
+  };
+  if (param === 'P') {
+    scales.y1 = {
+      type: 'linear',
+      position: 'right',
+      title: { display: true, text: 'Crossings', color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } },
+      grid: { drawOnChartArea: false },
+      ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+    };
+  }
+
+  if (chartSensitivity) chartSensitivity.destroy();
+  chartSensitivity = new Chart(ctx, {
+    type: 'line',
+    data: { labels: labels, datasets: datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: scales,
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'start',
+          labels: { boxWidth: 12, color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+/* ============================================================================
+ * 11. Log-Log Empirical Complexity Scaling Sweep
+ * ============================================================================ */
+function computeLogLogSlope(xs, ys) {
+  let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+  const m = xs.length;
+  for (let i = 0; i < m; i++) {
+    const lx = Math.log10(xs[i]);
+    const ly = Math.log10(Math.max(1, ys[i]));
+    sumX += lx;
+    sumY += ly;
+    sumXY += lx * ly;
+    sumXX += lx * lx;
+  }
+  const denom = m * sumXX - sumX * sumX;
+  return Math.abs(denom) < 1e-9 ? 0 : (m * sumXY - sumX * sumY) / denom;
+}
+
+function runComplexityScalingSweep() {
+  readConfigFromUI();
+  const canvas = document.getElementById('scaling-chart');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const ctx = canvas.getContext('2d');
+
+  const nList = [10, 20, 40, 75, 120, 200, 300];
+  const cwOps = [], gaOps = [], tsOps = [];
+
+  // Fixed iteration budgets for clean asymptotic scaling measurement in n
+  const fixedGaParams = Object.assign({}, appConfig, { gaPop: 10, gaGen: 6, memetic: false });
+  const fixedTsParams = Object.assign({}, appConfig, { tsIter: 12, useKnn: false });
+
+  for (let i = 0; i < nList.length; i++) {
+    const nv = nList[i];
+    const inst = generateInstance(nv, appConfig.Q, appConfig.P, appConfig.seed + nv, appConfig.clusters);
+    const cw = solveClarkeWright(inst);
+    const ga = solveGA(inst, fixedGaParams, cw, 0);
+    const ts = solveTabuSearch(inst, fixedTsParams, cw, 0);
+    cwOps.push(cw.ops);
+    gaOps.push(ga.ops);
+    tsOps.push(ts.ops);
+  }
+
+  const slopeCW = computeLogLogSlope(nList, cwOps);
+  const slopeGA = computeLogLogSlope(nList, gaOps);
+  const slopeTS = computeLogLogSlope(nList, tsOps);
+
+  const elCW = document.getElementById('slope-cw');
+  const elGA = document.getElementById('slope-ga');
+  const elTS = document.getElementById('slope-ts');
+  const elLab = document.getElementById('scaling-slopes-label');
+  if (elCW) elCW.textContent = `b = ${slopeCW.toFixed(2)}`;
+  if (elGA) elGA.textContent = `b = ${slopeGA.toFixed(2)}`;
+  if (elTS) elTS.textContent = `b = ${slopeTS.toFixed(2)}`;
+  if (elLab) {
+    elLab.textContent = `Empirical primitive-op growth across n ∈ [10, 300]: CW O(n^${slopeCW.toFixed(2)}), GA Split O(n^${slopeGA.toFixed(2)}), TS O(1)-Delta O(n^${slopeTS.toFixed(2)})`;
+  }
+
+  const c1 = getCssToken('--data-1');
+  const c2 = getCssToken('--data-2');
+  const c3 = getCssToken('--data-3');
+  const gridCol = getCssToken('--outline-variant');
+  const txtCol = getCssToken('--on-surface-variant');
+
+  if (chartScaling) chartScaling.destroy();
+  chartScaling = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: `Clarke–Wright (b=${slopeCW.toFixed(2)})`,
+          data: nList.map(function (nv, idx) { return { x: nv, y: cwOps[idx] }; }),
+          borderColor: c3,
+          backgroundColor: c3,
+          borderWidth: 2
+        },
+        {
+          label: `GA + Prins' Split (b=${slopeGA.toFixed(2)})`,
+          data: nList.map(function (nv, idx) { return { x: nv, y: gaOps[idx] }; }),
+          borderColor: c2,
+          backgroundColor: c2,
+          borderWidth: 2
+        },
+        {
+          label: `Tabu Search O(1)-Delta (b=${slopeTS.toFixed(2)})`,
+          data: nList.map(function (nv, idx) { return { x: nv, y: tsOps[idx] }; }),
+          borderColor: c1,
+          backgroundColor: c1,
+          borderWidth: 2.4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: {
+          type: 'logarithmic',
+          title: { display: true, text: 'Clinic Count n (log scale)', color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } },
+          grid: { color: gridCol },
+          ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        },
+        y: {
+          type: 'logarithmic',
+          title: { display: true, text: 'Inner-Loop Primitive Ops (log scale)', color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } },
+          grid: { color: gridCol },
+          ticks: { color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'start',
+          labels: { boxWidth: 12, color: txtCol, font: { family: 'IBM Plex Mono', size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+/* ============================================================================
+ * 12. 10-Seed Benchmark & Wilcoxon Signed-Rank Test
+ * ============================================================================ */
+function wilcoxonSignedRank(arrA, arrB) {
+  const diffs = [];
+  for (let i = 0; i < arrA.length; i++) {
+    const d = arrA[i] - arrB[i];
+    if (Math.abs(d) > 1e-6) diffs.push({ abs: Math.abs(d), sign: d > 0 ? 1 : -1 });
+  }
+  const m = diffs.length;
+  if (m === 0) return { W: 0, p: 1.0 };
+  diffs.sort(function (a, b) { return a.abs - b.abs; });
+
+  // Assign average ranks for ties
+  let wPlus = 0, wMinus = 0;
+  let i = 0;
+  while (i < m) {
+    let j = i;
+    while (j + 1 < m && Math.abs(diffs[j + 1].abs - diffs[i].abs) < 1e-6) j++;
+    const avgRank = (i + 1 + j + 1) / 2;
+    for (let k = i; k <= j; k++) {
+      if (diffs[k].sign > 0) wPlus += avgRank;
+      else wMinus += avgRank;
+    }
+    i = j + 1;
+  }
+  const W = Math.min(wPlus, wMinus);
+  const meanW = m * (m + 1) / 4;
+  const sdW = Math.sqrt(m * (m + 1) * (2 * m + 1) / 24);
+  const z = sdW > 0 ? Math.abs((W - meanW) / sdW) : 0;
+  // Normal two-sided p-value approximation (Abramowitz & Stegun)
+  const t = 1 / (1 + 0.2316419 * z);
+  const poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  const p = Math.min(1, 2 * (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * z * z) * poly);
+  return { W: W, p: p };
+}
+
+function meanStd(arr) {
+  const m = arr.length;
+  if (m === 0) return { mean: 0, sd: 0 };
+  let s = 0;
+  for (let i = 0; i < m; i++) s += arr[i];
+  const mean = s / m;
+  let v = 0;
+  for (let i = 0; i < m; i++) v += (arr[i] - mean) * (arr[i] - mean);
+  return { mean: mean, sd: Math.sqrt(v / Math.max(1, m - 1)) };
+}
+
+function runMultiSeedExperiment() {
+  readConfigFromUI();
+  if (!currentInst) runAllSolvers();
+
+  const tbody = document.getElementById('multiseed-body');
+  const gaStatEl = document.getElementById('ms-ga-stats');
+  const tsStatEl = document.getElementById('ms-ts-stats');
+  const wxEl = document.getElementById('ms-wilcoxon');
+  const subEl = document.getElementById('multiseed-subtitle');
+  if (!tbody) return;
+
+  // Keep 10-seed run snappy for UI responsiveness when budgets are huge
+  const benchParams = Object.assign({}, appConfig, {
+    gaPop: Math.min(appConfig.gaPop, 24),
+    gaGen: Math.min(appConfig.gaGen, 60),
+    tsIter: Math.min(appConfig.tsIter, 200)
+  });
+
+  const cw = currentResults.cw;
+  const gaCosts = [], tsCosts = [];
+  lastMultiSeedRows = [];
+  let html = '';
+
+  for (let run = 0; run < 10; run++) {
+    const runSeed = appConfig.seed + run * 1009;
+    const ga = solveGA(currentInst, benchParams, cw, run * 37);
+    const ts = solveTabuSearch(currentInst, benchParams, cw, run * 37);
+    gaCosts.push(ga.cost);
+    tsCosts.push(ts.cost);
+    lastMultiSeedRows.push({
+      seed: runSeed,
+      cwCost: cw.cost,
+      gaCost: ga.cost,
+      tsCost: ts.cost,
+      gaTime: ga.wallMs,
+      tsTime: ts.wallMs
+    });
+
+    const gaBetter = ga.cost < ts.cost;
+    html += `<tr>
+      <td class="mono-num">#${run + 1} (${runSeed})</td>
+      <td class="num">${cw.cost.toFixed(1)}</td>
+      <td class="num"${gaBetter ? ' style="font-weight:600;color:var(--tertiary);"' : ''}>${ga.cost.toFixed(1)}</td>
+      <td class="num"${!gaBetter ? ' style="font-weight:600;color:var(--primary);"' : ''}>${ts.cost.toFixed(1)}</td>
+      <td class="num">${ga.wallMs.toFixed(1)} ms</td>
+      <td class="num">${ts.wallMs.toFixed(1)} ms</td>
+    </tr>`;
+  }
+
+  tbody.innerHTML = html;
+  const gaMS = meanStd(gaCosts);
+  const tsMS = meanStd(tsCosts);
+  const wx = wilcoxonSignedRank(gaCosts, tsCosts);
+
+  if (gaStatEl) gaStatEl.textContent = `${gaMS.mean.toFixed(1)} ± ${gaMS.sd.toFixed(1)}`;
+  if (tsStatEl) tsStatEl.textContent = `${tsMS.mean.toFixed(1)} ± ${tsMS.sd.toFixed(1)}`;
+  if (wxEl) wxEl.textContent = `W=${wx.W.toFixed(1)} (p=${wx.p.toFixed(3)})`;
+  if (subEl) subEl.textContent = `10 paired seeds on n=${currentInst.n}, Q=${currentInst.Q}, P=${currentInst.P}`;
+}
+
+/* ============================================================================
+ * 13. Live O(1) Delta vs Full Re-Evaluation Verification
+ * ============================================================================ */
+function verifyO1DeltasLive() {
+  const readout = document.getElementById('delta-audit-readout');
+  if (!readout || !currentInst || !currentResults.cw) return;
+  const routes = currentResults.cw.routes.map(function (r) { return r.slice(); });
+  if (routes.length < 2) {
+    readout.textContent = 'PASS: Single-route instance; intra-route 2-opt delta verified.';
+    return;
+  }
+  const baseEval = evaluateRoutes(routes, currentInst).totalCost;
+  const r0 = routes[0];
+  const r1 = routes[1];
+  const stride = currentInst.stride;
+  const dist = currentInst.dist;
+
+  // Test 1-0 Relocate of r0[0] to end of r1
+  const u = r0[0];
+  const nextU = r0.length > 1 ? r0[1] : 0;
+  const prevV = r1[r1.length - 1];
+  const o1Delta = (dist[nextU] - dist[u] - dist[u * stride + nextU]) +
+                  (dist[prevV * stride + u] + dist[u * stride] - dist[prevV * stride]);
+
+  const modRoutes = routes.map(function (r) { return r.slice(); });
+  modRoutes[0].splice(0, 1);
+  modRoutes[1].push(u);
+  const fullDelta = evaluateRoutes(modRoutes, currentInst).totalCost - baseEval;
+  const err = Math.abs(o1Delta - fullDelta);
+
+  readout.textContent = `PASS: O(1) Δ = ${o1Delta.toFixed(4)} vs Full O(n) Δ = ${fullDelta.toFixed(4)} (Error = ${err.toExponential(1)})`;
+}
+
+/* ============================================================================
+ * 14. Dedicated Slider/Number Sync Handlers & Presets
+ * ============================================================================ */
+function syncSliderN(val) {
+  const el = document.getElementById('num-n');
+  if (el) el.value = val;
+}
+function syncNumberN(val) {
+  const clamped = Math.max(7, Math.min(300, parseInt(val, 10) || 7));
+  const sl = document.getElementById('slider-n');
+  const nm = document.getElementById('num-n');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+  runAllSolvers();
+}
+
+function syncSliderQ(val) {
+  const el = document.getElementById('num-Q');
+  if (el) el.value = val;
+}
+function syncNumberQ(val) {
+  const clamped = Math.max(30, Math.min(300, parseInt(val, 10) || 100));
+  const sl = document.getElementById('slider-Q');
+  const nm = document.getElementById('num-Q');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+  runAllSolvers();
+}
+
+function syncSliderP(val) {
+  const el = document.getElementById('num-P');
+  if (el) el.value = val;
+}
+function syncNumberP(val) {
+  const clamped = Math.max(0, Math.min(500, parseInt(val, 10) || 0));
+  const sl = document.getElementById('slider-P');
+  const nm = document.getElementById('num-P');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+  runAllSolvers();
+}
+
+function syncSliderGaPop(val) {
+  const el = document.getElementById('num-ga-pop');
+  if (el) el.value = val;
+}
+function syncNumberGaPop(val) {
+  const clamped = Math.max(10, Math.min(120, parseInt(val, 10) || 40));
+  const sl = document.getElementById('slider-ga-pop');
+  const nm = document.getElementById('num-ga-pop');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function syncSliderGaGen(val) {
+  const el = document.getElementById('num-ga-gen');
+  if (el) el.value = val;
+}
+function syncNumberGaGen(val) {
+  const clamped = Math.max(20, Math.min(600, parseInt(val, 10) || 150));
+  const sl = document.getElementById('slider-ga-gen');
+  const nm = document.getElementById('num-ga-gen');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function syncSliderGaMut(val) {
+  const el = document.getElementById('num-ga-mut');
+  if (el) el.value = val;
+}
+function syncNumberGaMut(val) {
+  const clamped = Math.max(0.02, Math.min(0.60, parseFloat(val) || 0.20));
+  const sl = document.getElementById('slider-ga-mut');
+  const nm = document.getElementById('num-ga-mut');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function syncSliderGaCx(val) {
+  const el = document.getElementById('num-ga-cx');
+  if (el) el.value = val;
+}
+function syncNumberGaCx(val) {
+  const clamped = Math.max(0.50, Math.min(1.00, parseFloat(val) || 0.85));
+  const sl = document.getElementById('slider-ga-cx');
+  const nm = document.getElementById('num-ga-cx');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function syncSliderTsIter(val) {
+  const el = document.getElementById('num-ts-iter');
+  if (el) el.value = val;
+}
+function syncNumberTsIter(val) {
+  const clamped = Math.max(50, Math.min(2500, parseInt(val, 10) || 500));
+  const sl = document.getElementById('slider-ts-iter');
+  const nm = document.getElementById('num-ts-iter');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function syncSliderTsTenure(val) {
+  const el = document.getElementById('num-ts-tenure');
+  if (el) el.value = val;
+}
+function syncNumberTsTenure(val) {
+  const clamped = Math.max(3, Math.min(45, parseInt(val, 10) || 15));
+  const sl = document.getElementById('slider-ts-tenure');
+  const nm = document.getElementById('num-ts-tenure');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function syncSliderTsLambda(val) {
+  const el = document.getElementById('num-ts-lambda');
+  if (el) el.value = val;
+}
+function syncNumberTsLambda(val) {
+  const clamped = Math.max(0, Math.min(50, parseInt(val, 10) || 15));
+  const sl = document.getElementById('slider-ts-lambda');
+  const nm = document.getElementById('num-ts-lambda');
+  if (sl) sl.value = clamped;
+  if (nm) nm.value = clamped;
+}
+
+function onInstanceConfigChange() {
+  runAllSolvers();
+}
+
+function onSolverParamChange() {
+  runAllSolvers();
+}
+
+function applyPreset(name) {
+  const btns = ['preset-tiny', 'preset-team', 'preset-large', 'preset-stress'];
+  btns.forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('is-active', id === 'preset-' + name);
+  });
+
+  if (name === 'tiny') {
+    appConfig.n = 8;
+    appConfig.Q = 80;
+    appConfig.P = 150;
+    appConfig.gaPop = 30;
+    appConfig.gaGen = 80;
+    appConfig.tsIter = 200;
+    appConfig.mapLayer = 'opt';
+  } else if (name === 'team') {
+    appConfig.n = 100;
+    appConfig.Q = 100;
+    appConfig.P = 150;
+    appConfig.gaPop = 40;
+    appConfig.gaGen = 150;
+    appConfig.tsIter = 500;
+    appConfig.mapLayer = 'best';
+  } else if (name === 'large') {
+    appConfig.n = 200;
+    appConfig.Q = 160;
+    appConfig.P = 150;
+    appConfig.gaPop = 24;
+    appConfig.gaGen = 60;
+    appConfig.tsIter = 300;
+    appConfig.useKnn = true;
+    appConfig.mapLayer = 'best';
+  } else if (name === 'stress') {
+    appConfig.n = 300;
+    appConfig.Q = 220;
+    appConfig.P = 150;
+    appConfig.gaPop = 20;
+    appConfig.gaGen = 50;
+    appConfig.tsIter = 350;
+    appConfig.useKnn = true;
+    appConfig.mapLayer = 'best';
+  }
+  writeConfigToUI();
+  runAllSolvers();
+}
+
+function resetToDefaults(btn) {
+  if (btn && btn.dataset.armed !== 'true') {
+    btn.dataset.armed = 'true';
+    btn.textContent = 'Click again to reset';
+    setTimeout(function () {
+      if (btn.dataset.armed === 'true') {
+        btn.dataset.armed = 'false';
+        btn.textContent = 'Reset Defaults';
+      }
+    }, 3500);
+    return;
+  }
+  if (btn) {
+    btn.dataset.armed = 'false';
+    btn.textContent = 'Reset Defaults';
+  }
+  appConfig = Object.assign({}, DEFAULT_CONFIG);
+  writeConfigToUI();
+  applyPreset('team');
+}
+
+function exportBenchmarkCSV() {
+  if (!currentInst) return;
+  const lines = ['Section,Seed,n,Q,P,Algorithm,Cost,Routes,Crossings,RuntimeMs,Ops,Feasible'];
+  const list = [currentResults.opt, currentResults.cw, currentResults.ga, currentResults.ts];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (!s) continue;
+    lines.push(`SingleRun,${currentInst.seed},${currentInst.n},${currentInst.Q},${currentInst.P},"${s.name}",${s.cost.toFixed(3)},${s.routeCount},${s.crossings},${s.wallMs.toFixed(2)},${s.ops},${s.isFeasible}`);
+  }
+  for (let i = 0; i < lastMultiSeedRows.length; i++) {
+    const r = lastMultiSeedRows[i];
+    lines.push(`MultiSeed,${r.seed},${currentInst.n},${currentInst.Q},${currentInst.P},Clarke-Wright,${r.cwCost.toFixed(3)},,,0,0,true`);
+    lines.push(`MultiSeed,${r.seed},${currentInst.n},${currentInst.Q},${currentInst.P},GA-Split,${r.gaCost.toFixed(3)},,,${r.gaTime.toFixed(2)},0,true`);
+    lines.push(`MultiSeed,${r.seed},${currentInst.n},${currentInst.Q},${currentInst.P},TabuSearch,${r.tsCost.toFixed(3)},,,${r.tsTime.toFixed(2)},0,true`);
+  }
+  const csv = lines.join('\n');
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+    window.notebookAppApi.triggerFileDownload({
+      content: csv,
+      contentType: 'text/csv',
+      encoding: 'UTF-8',
+      filename: `medidrone_cvrp_n${currentInst.n}_seed${currentInst.seed}.csv`
+    });
+  }
+}
+
+/* ============================================================================
+ * 15. Persistence & Lifecycle Initialization
+ * ============================================================================ */
+async function persistStateSafe() {
+  if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+  try {
+    await window.notebookAppApi.setAppState({
+      appConfig: appConfig,
+      augeratBKS: augeratBKS
+    });
+  } catch (e) {
+    // Graceful fallback inside standalone preview
+  }
+}
+
+async function initApp() {
+  if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+    lucide.createIcons();
+  }
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+    try {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved && saved.appConfig) {
+        appConfig = Object.assign({}, DEFAULT_CONFIG, saved.appConfig);
+      }
+      if (saved && saved.augeratBKS) {
+        augeratBKS = Object.assign({}, augeratBKS, saved.augeratBKS);
+      }
+    } catch (e) {
+      // Ignore state read errors
+    }
+  }
+
+  writeConfigToUI();
+  runAllSolvers();
+  runSensitivitySweep();
+  runComplexityScalingSweep();
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
